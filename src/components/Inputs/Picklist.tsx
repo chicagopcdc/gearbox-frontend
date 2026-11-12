@@ -34,10 +34,23 @@ function Picklist({
   )
 
   const handleChange = (nextOptions: MatchFormFieldOption[]) => {
+    const newlySelectedOption = nextOptions.find(
+      (option) => !selectedValueIds.has(Number(option.value))
+    )
+
+    const exclusiveRuleId = newlySelectedOption?.exclusive_rule_id
+
+    const resolvedOptions =
+      exclusiveRuleId === undefined
+        ? nextOptions
+        : nextOptions.filter(
+            (option) => Number(option.value) !== Number(exclusiveRuleId)
+          )
+
     onChange?.({
       target: {
         name,
-        value: nextOptions.map((option) => Number(option.value)),
+        value: resolvedOptions.map((option) => Number(option.value)),
       },
     })
   }

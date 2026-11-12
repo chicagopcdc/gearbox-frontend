@@ -79,6 +79,8 @@ export type MatchFormFieldOption = {
   value: any
   label: string
   description?: string
+  negative_picklist_option?: boolean
+  exclusive_rule_id?: number
 }
 
 export type MatchFormFieldConfig = {

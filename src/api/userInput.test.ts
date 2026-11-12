@@ -22,6 +22,20 @@ const fields: MatchFormFieldConfig[] = [
     groupId: 5,
     type: 'picklist',
     name: 'biomarkers',
+    options: [
+      {
+        value: 392,
+        label: 'somatic JAK2 V617F mutation',
+        negative_picklist_option: false,
+        exclusive_rule_id: 393,
+      },
+      {
+        value: 393,
+        label: '-NOT- somatic JAK2 V617F mutation',
+        negative_picklist_option: true,
+        exclusive_rule_id: 392,
+      },
+    ],
   },
 ]
 
@@ -205,4 +219,23 @@ test('normalizes picklists in every saved input', async () => {
   expect(mockedFetchGearbox).toHaveBeenCalledWith(
     '/gearbox-middleware/user-input/all'
   )
+})
+
+test('keeps the last saved option when exclusive values conflict', async () => {
+  mockedFetchGearbox.mockResolvedValue(
+    response({
+      id: 12,
+      name: 'Conflicting biomarkers',
+      results: [
+        { id: 300, value: 392 },
+        { id: 300, value: 393 },
+      ],
+    })
+  )
+
+  await expect(getLatestUserInput(fields)).resolves.toEqual({
+    values: { 300: [393] },
+    id: 12,
+    name: 'Conflicting biomarkers',
+  })
 })

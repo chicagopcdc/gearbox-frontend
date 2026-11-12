@@ -129,16 +129,33 @@ function userInputApiToUi(
 ): UserInputUi {
   const picklistFieldIds = getPicklistFieldIds(fields)
   const values = getEmptyPicklistValues(fields)
+  const fieldsById = new Map(fields.map((field) => [field.id, field]))
 
   for (const result of userInputApi.results) {
     const id = Number(result.id)
 
     if (picklistFieldIds.has(id)) {
-      const currentValues = values[id]
+      const selectedValue = Number(result.value)
+      const field = fieldsById.get(id)
+
+      const selectedOption = field?.options?.find(
+        (option) => Number(option.value) === selectedValue
+      )
+
+      const exclusiveValue = selectedOption?.exclusive_rule_id
+
+      const currentValues: number[] = Array.isArray(values[id])
+        ? values[id].map(Number)
+        : []
 
       values[id] = [
-        ...(Array.isArray(currentValues) ? currentValues : []),
-        Number(result.value),
+        ...currentValues.filter(
+          (currentValue) =>
+            currentValue !== selectedValue &&
+            (exclusiveValue === undefined ||
+              currentValue !== Number(exclusiveValue))
+        ),
+        selectedValue,
       ]
     } else {
       values[id] = result.value
