@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import {
   MoreHorizontal,
   RotateCcw,
@@ -11,7 +11,11 @@ import MatchForm from '../components/MatchForm'
 import MatchResult from '../components/MatchResult'
 import type useGearboxData from '../hooks/useGearboxData'
 import useScreenSize from '../hooks/useScreenSize'
-import { getDefaultValues, markRelevantMatchFields } from '../utils'
+import {
+  getDefaultValues,
+  markRelevantMatchFields,
+  serializeMatchValues,
+} from '../utils'
 import { ErrorRetry } from '../components/ErrorRetry'
 import { getMatchGroups, getMatchInfo } from '../api/middleware'
 import {
@@ -96,6 +100,7 @@ function MatchingPage({
   })
   const [markedFields, setMarkedFields] = useState<MatchFormFieldConfig[]>([])
   const [showAllUserInput, setShowAllUserInput] = useState<boolean>(true)
+  const hasFetchedUserInputRef = useRef(false)
   const [showModal, openModal, closeModal] = useModal()
   const [errorDetail, setErrorDetail] = useState<string | null>(null)
   // Separate from errorDetail so a getMatchGroups success/failure can never clobber (or be
@@ -116,9 +121,11 @@ function MatchingPage({
   } = useLocationFilter()
 
   useEffect(() => {
-    if (status !== 'not started' || config.fields.length === 0) {
+    // Fetch saved input once, as soon as the field config is available.
+    if (hasFetchedUserInputRef.current || config.fields.length === 0) {
       return
     }
+    hasFetchedUserInputRef.current = true
 
     const fetchData = async () => {
       try {
@@ -137,7 +144,7 @@ function MatchingPage({
     }
 
     fetchData()
-  }, [status, config.fields])
+  }, [config.fields])
 
   useEffect(() => {
     setMatchPages(INITIAL_MATCH_PAGES)
@@ -278,8 +285,8 @@ function MatchingPage({
 
   function updateMatchInput(newMatchedInput: MatchFormValues) {
     if (
-      JSON.stringify(newMatchedInput) !==
-      JSON.stringify(currentUserInput.values)
+      serializeMatchValues(newMatchedInput) !==
+      serializeMatchValues(currentUserInput.values)
     ) {
       postUserInput(
         newMatchedInput,

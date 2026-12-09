@@ -62,22 +62,50 @@ const testCriterion = (
         : critValue === testValue
 
     case 'gt':
-      return critValue < testValue
+      return Array.isArray(testValue)
+        ? testValue.some((v) => critValue < v)
+        : critValue < testValue
     case 'gte':
-      return critValue <= testValue
+      return Array.isArray(testValue)
+        ? testValue.some((v) => critValue <= v)
+        : critValue <= testValue
     case 'lt':
-      return critValue > testValue
+      return Array.isArray(testValue)
+        ? testValue.some((v) => critValue > v)
+        : critValue > testValue
     case 'lte':
-      return critValue >= testValue
+      return Array.isArray(testValue)
+        ? testValue.some((v) => critValue >= v)
+        : critValue >= testValue
     case 'ne':
       return Array.isArray(testValue)
         ? !testValue.includes(critValue)
         : critValue !== testValue
 
     case 'in':
-      return critValue.includes(testValue)
+      return Array.isArray(testValue)
+        ? testValue.some((v) => critValue.includes(v))
+        : critValue.includes(testValue)
   }
 }
+
+/**
+ * Stable string form of match form values for equality checks: sorted keys,
+ * and empty arrays dropped (they are not sent to the API).
+ */
+export const serializeMatchValues = (values: MatchFormValues) =>
+  JSON.stringify(
+    Object.keys(values)
+      .sort()
+      .filter(
+        (k) =>
+          !(
+            Array.isArray(values[k as any]) &&
+            (values[k as any] as unknown[]).length === 0
+          )
+      )
+      .map((k) => [k, values[k as any]])
+  )
 
 const mergeStatus = (
   operator: 'AND' | 'OR',
