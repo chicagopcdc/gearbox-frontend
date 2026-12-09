@@ -43,7 +43,7 @@ export function CriteriaValueAssignment({
   const [saveValueStatus, setSaveValueStatus] =
     useState<ApiStatus>('not started')
   const [errorMsg, setErrorMsg] = useState<string>('')
-  const timerIdRef = useRef<NodeJS.Timer | null>(null)
+  const timerIdRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [valuesChanged, setValuesChanged] = useState<boolean>(false)
   const [valuesSaved, setValuesSaved] = useState<boolean>(false)
   const [valuesPublished, setValuesPublished] = useState<boolean>(

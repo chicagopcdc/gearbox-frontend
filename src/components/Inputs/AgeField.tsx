@@ -40,7 +40,7 @@ function parseAge(age: { year?: number; month?: number }) {
 }
 
 function AgeInput({ name, value, which, onChange, ...attrs }: AgeInputProps) {
-  const isPlural = value !== undefined && value > 1
+  const isPlural = value !== undefined && Number(value) > 1
   const inputClassName = 'rounded-none border border-solid border-black p-1'
   const unitClassName = isPlural ? 'pl-2 pr-3' : 'pl-2 pr-4'
   return (

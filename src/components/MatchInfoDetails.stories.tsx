@@ -1,5 +1,5 @@
 import MatchInfoDetails from './MatchInfoDetails'
-import '../index.css'
+import '../tailwind.css'
 
 export default {
   title: 'MatchInfoDetails',

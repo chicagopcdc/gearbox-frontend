@@ -1,15 +1,15 @@
 import { useState } from 'react'
-import type { ComponentMeta, ComponentStory } from '@storybook/react'
-import { action } from '@storybook/addon-actions'
+import type { Meta, StoryFn } from '@storybook/react-vite'
+import { action } from 'storybook/actions'
 import Checkbox from './Checkbox'
-import '../../index.css'
+import '../../tailwind.css'
 
 export default {
   title: 'Inputs/Checkbox',
   component: Checkbox,
-} as ComponentMeta<typeof Checkbox>
+} as Meta<typeof Checkbox>
 
-export const Basic: ComponentStory<typeof Checkbox> = (args) => (
+export const Basic: StoryFn<typeof Checkbox> = (args) => (
   <div className="m-4">
     <Checkbox {...args} />
   </div>
@@ -30,7 +30,7 @@ Basic.argTypes = {
   },
 }
 
-export const Controlled: ComponentStory<typeof Checkbox> = (args) => {
+export const Controlled: StoryFn<typeof Checkbox> = (args) => {
   const [value, setValue] = useState<boolean>()
   const buttonClassName = 'm-1 px-2 py-1 bg-gray-200 hover:bg-gray-300 text-sm'
 

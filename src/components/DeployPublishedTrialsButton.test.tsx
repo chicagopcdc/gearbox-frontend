@@ -1,20 +1,21 @@
+import type { Mock } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { deployPublishedTrialsToProduction } from '../api/productionDeployment'
 import { DeployPublishedTrialsButton } from './DeployPublishedTrialsButton'
 
-jest.mock('../api/productionDeployment', () => ({
-  deployPublishedTrialsToProduction: jest.fn(),
+vi.mock('../api/productionDeployment', () => ({
+  deployPublishedTrialsToProduction: vi.fn(),
 }))
 
-const deployMock = deployPublishedTrialsToProduction as jest.Mock
+const deployMock = deployPublishedTrialsToProduction as Mock
 
 beforeEach(() => {
   deployMock.mockReset()
-  jest.spyOn(window, 'confirm').mockReturnValue(true)
+  vi.spyOn(window, 'confirm').mockReturnValue(true)
 })
 
 afterEach(() => {
-  jest.restoreAllMocks()
+  vi.restoreAllMocks()
 })
 
 test('confirms and deploys staged trials to production', async () => {
@@ -37,7 +38,7 @@ test('confirms and deploys staged trials to production', async () => {
 })
 
 test('does not deploy when confirmation is cancelled', () => {
-  jest.spyOn(window, 'confirm').mockReturnValue(false)
+  vi.spyOn(window, 'confirm').mockReturnValue(false)
   render(<DeployPublishedTrialsButton isSuperAdmin />)
 
   fireEvent.click(
