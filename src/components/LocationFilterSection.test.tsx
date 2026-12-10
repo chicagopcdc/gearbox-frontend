@@ -3,13 +3,13 @@ import userEvent from '@testing-library/user-event'
 import { autocompleteAddress } from '../api/addressAutocomplete'
 import { LocationFilterSection } from './LocationFilterSection'
 
-jest.mock('../api/addressAutocomplete')
+vi.mock('../api/addressAutocomplete')
 
 test.each(['Enter', 'Space', 'a pointer click'])(
   'selects an address suggestion with %s',
   async (key) => {
     const user = userEvent.setup()
-    const onChange = jest.fn()
+    const onChange = vi.fn()
     const filter = {
       mode: 'address',
       address: 'Chicago',
@@ -19,7 +19,7 @@ test.each(['Enter', 'Space', 'a pointer click'])(
       unit: 'km',
     } as const
 
-    jest.mocked(autocompleteAddress).mockResolvedValue([
+    vi.mocked(autocompleteAddress).mockResolvedValue([
       {
         id: 'chicago',
         formatted: 'Chicago, IL, USA',
@@ -32,8 +32,8 @@ test.each(['Enter', 'Space', 'a pointer click'])(
       <LocationFilterSection
         filter={filter}
         onChange={onChange}
-        onApply={jest.fn()}
-        onClear={jest.fn()}
+        onApply={vi.fn()}
+        onClear={vi.fn()}
         isActive={false}
       />
     )
