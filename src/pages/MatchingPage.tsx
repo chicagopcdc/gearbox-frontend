@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import {
   MoreHorizontal,
   RotateCcw,
@@ -11,7 +11,11 @@ import MatchForm from '../components/MatchForm'
 import MatchResult from '../components/MatchResult'
 import type useGearboxData from '../hooks/useGearboxData'
 import useScreenSize from '../hooks/useScreenSize'
-import { getDefaultValues, markRelevantMatchFields } from '../utils'
+import {
+  getDefaultValues,
+  markRelevantMatchFields,
+  serializeMatchValues,
+} from '../utils'
 import { ErrorRetry } from '../components/ErrorRetry'
 import { getMatchGroups, getMatchInfo } from '../api/middleware'
 import {
@@ -96,6 +100,7 @@ function MatchingPage({
   })
   const [markedFields, setMarkedFields] = useState<MatchFormFieldConfig[]>([])
   const [showAllUserInput, setShowAllUserInput] = useState<boolean>(true)
+  const hasFetchedUserInputRef = useRef(false)
   const [showModal, openModal, closeModal] = useModal()
   const [errorDetail, setErrorDetail] = useState<string | null>(null)
   // Separate from errorDetail so a getMatchGroups success/failure can never clobber (or be
@@ -116,14 +121,20 @@ function MatchingPage({
   } = useLocationFilter()
 
   useEffect(() => {
+    // Fetch saved input once, as soon as the field config is available.
+    if (hasFetchedUserInputRef.current || config.fields.length === 0) {
+      return
+    }
+    hasFetchedUserInputRef.current = true
+
     const fetchData = async () => {
       try {
         if (process.env.ENABLE_PHI) {
-          const allUserInput = await getAllUserInput()
+          const allUserInput = await getAllUserInput(config.fields)
           setAllUserInput(allUserInput)
           setShowAllUserInput(true)
         } else {
-          const latestUserInput = await getLatestUserInput()
+          const latestUserInput = await getLatestUserInput(config.fields)
           setCurrentUserInput(latestUserInput)
           setShowAllUserInput(false)
         }
@@ -131,8 +142,9 @@ function MatchingPage({
         console.error(e)
       }
     }
+
     fetchData()
-  }, [])
+  }, [config.fields])
 
   useEffect(() => {
     setMatchPages(INITIAL_MATCH_PAGES)
@@ -273,10 +285,15 @@ function MatchingPage({
 
   function updateMatchInput(newMatchedInput: MatchFormValues) {
     if (
-      JSON.stringify(newMatchedInput) !==
-      JSON.stringify(currentUserInput.values)
+      serializeMatchValues(newMatchedInput) !==
+      serializeMatchValues(currentUserInput.values)
     ) {
-      postUserInput(newMatchedInput, currentUserInput.id, currentUserInput.name)
+      postUserInput(
+        newMatchedInput,
+        config.fields,
+        currentUserInput.id,
+        currentUserInput.name
+      )
         .then((res) => {
           setCurrentUserInput(res)
           setErrorDetail(null)
@@ -302,7 +319,7 @@ function MatchingPage({
   )
 
   function createMatchInput(name?: string) {
-    postUserInput({}, undefined, name).then((res) => {
+    postUserInput({}, config.fields, undefined, name).then((res) => {
       setCurrentUserInput(res)
       if (showAllUserInput) {
         setAllUserInput([...allUserInput, res])

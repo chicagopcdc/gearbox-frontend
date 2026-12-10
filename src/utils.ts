@@ -25,6 +25,14 @@ import { buildEligibilityCriteria } from './api/eligibilityCriteria'
 import { buildMatchConditions } from './api/matchConditions'
 import { buildStudies } from './api/studies'
 
+export const isMatchFormValueFilled = (value: unknown): boolean => {
+  return (
+    value !== undefined &&
+    value !== '' &&
+    (!Array.isArray(value) || value.length > 0)
+  )
+}
+
 export const getFieldOptionLabelMap = (fields: MatchFormFieldConfig[]) => {
   if (fields === undefined) return {}
 
@@ -49,21 +57,55 @@ const testCriterion = (
 ) => {
   switch (critOperator) {
     case 'eq':
-      return critValue === testValue
+      return Array.isArray(testValue)
+        ? testValue.includes(critValue)
+        : critValue === testValue
+
     case 'gt':
-      return critValue < testValue
+      return Array.isArray(testValue)
+        ? testValue.some((v) => critValue < v)
+        : critValue < testValue
     case 'gte':
-      return critValue <= testValue
+      return Array.isArray(testValue)
+        ? testValue.some((v) => critValue <= v)
+        : critValue <= testValue
     case 'lt':
-      return critValue > testValue
+      return Array.isArray(testValue)
+        ? testValue.some((v) => critValue > v)
+        : critValue > testValue
     case 'lte':
-      return critValue >= testValue
+      return Array.isArray(testValue)
+        ? testValue.some((v) => critValue >= v)
+        : critValue >= testValue
     case 'ne':
-      return critValue !== testValue
+      return Array.isArray(testValue)
+        ? !testValue.includes(critValue)
+        : critValue !== testValue
+
     case 'in':
-      return critValue.includes(testValue)
+      return Array.isArray(testValue)
+        ? testValue.some((v) => critValue.includes(v))
+        : critValue.includes(testValue)
   }
 }
+
+/**
+ * Stable string form of match form values for equality checks: sorted keys,
+ * and empty arrays dropped (they are not sent to the API).
+ */
+export const serializeMatchValues = (values: MatchFormValues) =>
+  JSON.stringify(
+    Object.keys(values)
+      .sort()
+      .filter(
+        (k) =>
+          !(
+            Array.isArray(values[k as any]) &&
+            (values[k as any] as unknown[]).length === 0
+          )
+      )
+      .map((k) => [k, values[k as any]])
+  )
 
 const mergeStatus = (
   operator: 'AND' | 'OR',
@@ -133,7 +175,7 @@ export const getDefaultValues = ({ fields }: MatchFormConfig) => {
 
   for (const { id, type, defaultValue } of fields)
     defaultValues[id] =
-      type !== 'checkbox' && type === 'multiselect' ? [] : defaultValue
+      type === 'multiselect' || type === 'picklist' ? [] : defaultValue
 
   return defaultValues
 }
@@ -508,6 +550,7 @@ function getCriteriaBuilderFieldType(
     case 'radio':
     case 'select':
       return 'select'
+    case 'picklist':
     case 'multiselect':
     case 'checkbox':
       return 'multiselect'
@@ -526,6 +569,7 @@ function getCriteriaBuilderFieldOperator(
     case 'radio':
     case 'select':
       return ['select_equals', 'select_not_equals']
+    case 'picklist':
     case 'multiselect':
     case 'checkbox':
       return ['select_any_in']

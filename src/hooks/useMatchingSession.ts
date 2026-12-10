@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { MatchingPageProps } from '../pages/MatchingPage'
 import {
   MatchDetails,
@@ -8,7 +8,11 @@ import {
   MatchGroups,
   UserInputUi,
 } from '../model'
-import { getDefaultValues, markRelevantMatchFields } from '../utils'
+import {
+  getDefaultValues,
+  markRelevantMatchFields,
+  serializeMatchValues,
+} from '../utils'
 import { getMatchInfo } from '../api/middleware'
 import {
   getAllUserInput,
@@ -34,7 +38,11 @@ const INITIAL_MATCH_COUNTS: MatchGroupCounts = {
   undetermined: 0,
 }
 
-export function useMatchingSession({ action, state }: MatchingPageProps) {
+export function useMatchingSession({
+  action,
+  state,
+  status,
+}: MatchingPageProps) {
   const { fetchAll } = action
   const { conditions, config, criteria, studies } = state
 
@@ -62,6 +70,7 @@ export function useMatchingSession({ action, state }: MatchingPageProps) {
   })
   const [markedFields, setMarkedFields] = useState<MatchFormFieldConfig[]>([])
   const [showAllUserInput, setShowAllUserInput] = useState<boolean>(true)
+  const hasFetchedUserInputRef = useRef(false)
   const [errorDetail, setErrorDetail] = useState<string | null>(null)
   const [triedBrowserLocation, setTriedBrowserLocation] =
     useState<boolean>(false)
@@ -78,14 +87,20 @@ export function useMatchingSession({ action, state }: MatchingPageProps) {
   } = useLocationFilter()
 
   useEffect(() => {
+    // Fetch saved input once, as soon as the field config is available.
+    if (hasFetchedUserInputRef.current || config.fields.length === 0) {
+      return
+    }
+    hasFetchedUserInputRef.current = true
+
     const fetchData = async () => {
       try {
         if (process.env.ENABLE_PHI) {
-          const allUserInput = await getAllUserInput()
+          const allUserInput = await getAllUserInput(config.fields)
           setAllUserInput(allUserInput)
           setShowAllUserInput(true)
         } else {
-          const latestUserInput = await getLatestUserInput()
+          const latestUserInput = await getLatestUserInput(config.fields)
           setCurrentUserInput(latestUserInput)
           setShowAllUserInput(false)
         }
@@ -93,8 +108,9 @@ export function useMatchingSession({ action, state }: MatchingPageProps) {
         console.error(e)
       }
     }
+
     fetchData()
-  }, [])
+  }, [config.fields])
 
   useEffect(() => {
     setMatchPages(INITIAL_MATCH_PAGES)
@@ -195,10 +211,15 @@ export function useMatchingSession({ action, state }: MatchingPageProps) {
 
   function updateMatchInput(newMatchedInput: MatchFormValues) {
     if (
-      JSON.stringify(newMatchedInput) !==
-      JSON.stringify(currentUserInput.values)
+      serializeMatchValues(newMatchedInput) !==
+      serializeMatchValues(currentUserInput.values)
     ) {
-      postUserInput(newMatchedInput, currentUserInput.id, currentUserInput.name)
+      postUserInput(
+        newMatchedInput,
+        config.fields,
+        currentUserInput.id,
+        currentUserInput.name
+      )
         .then((res) => {
           setCurrentUserInput(res)
           setErrorDetail(null)
@@ -224,7 +245,7 @@ export function useMatchingSession({ action, state }: MatchingPageProps) {
   )
 
   function createMatchInput(name?: string) {
-    postUserInput({}, undefined, name).then((res) => {
+    postUserInput({}, config.fields, undefined, name).then((res) => {
       setCurrentUserInput(res)
       if (showAllUserInput) {
         setAllUserInput([...allUserInput, res])

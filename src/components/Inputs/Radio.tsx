@@ -54,7 +54,14 @@ function Radio({
                 name={name}
                 type="radio"
                 value={option.value}
-                checked={value !== undefined && option.value === value}
+                // Controlled when a value or change handler is supplied (so an
+                // undefined value clears the selection); otherwise leave the
+                // input uncontrolled so it tracks clicks itself.
+                checked={
+                  value === undefined && !onChange
+                    ? undefined
+                    : value !== undefined && option.value === value
+                }
                 onChange={
                   disabled ? undefined : () => handleChange(option.value)
                 }
