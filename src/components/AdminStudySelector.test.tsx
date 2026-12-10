@@ -32,7 +32,7 @@ function studyVersion(
 
 test('groups studies by workflow status and keeps published studies read-only', async () => {
   const user = userEvent.setup()
-  const onChange = jest.fn()
+  const onChange = vi.fn()
   const needsInput = studyVersion(1, 'TRIAL-1', 'IN_PROCESS')
   const published = studyVersion(2, 'TRIAL-2', 'ACTIVE')
   const { getByLabelText, getByRole } = render(
@@ -76,7 +76,7 @@ test('searches trials by code or title and clears the filter', async () => {
       label="Select a Study"
       name="studyVersion"
       value=""
-      onChange={jest.fn()}
+      onChange={vi.fn()}
     />
   )
   const search = getByRole('searchbox', { name: 'Search trials' })
@@ -118,7 +118,7 @@ test('shows an empty state and supports keyboard handoff to the trial list', asy
       label="Select a Study"
       name="studyVersion"
       value=""
-      onChange={jest.fn()}
+      onChange={vi.fn()}
     />
   )
   const search = getByRole('searchbox', { name: 'Search trials' })

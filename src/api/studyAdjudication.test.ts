@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest'
 import type { StudyVersionAdjudication } from '../model'
 import { getStudyVersions } from './studyVersions'
 import { fetchGearbox } from './utils'
@@ -6,19 +7,17 @@ import {
   getStudyVersionsAdjudication,
 } from './studyAdjudication'
 
-jest.mock('./studyVersions', () => ({
-  getStudyVersions: jest.fn(),
+vi.mock('./studyVersions', () => ({
+  getStudyVersions: vi.fn(),
 }))
-jest.mock('./utils', () => ({
-  fetchGearbox: jest.fn(),
+vi.mock('./utils', () => ({
+  fetchGearbox: vi.fn(),
 }))
 
-const mockedGetStudyVersions = getStudyVersions as jest.MockedFunction<
+const mockedGetStudyVersions = getStudyVersions as MockedFunction<
   typeof getStudyVersions
 >
-const mockedFetchGearbox = fetchGearbox as jest.MockedFunction<
-  typeof fetchGearbox
->
+const mockedFetchGearbox = fetchGearbox as MockedFunction<typeof fetchGearbox>
 
 function studyVersion(
   id: number,
@@ -47,11 +46,11 @@ function studyVersion(
 }
 
 beforeEach(() => {
-  jest.resetAllMocks()
+  vi.resetAllMocks()
 })
 
 afterEach(() => {
-  jest.restoreAllMocks()
+  vi.restoreAllMocks()
 })
 
 test('lists studies needing input first and excludes their published version', async () => {
@@ -77,7 +76,7 @@ test('lists studies needing input first and excludes their published version', a
 })
 
 test('treats a missing adjudication list as an empty list', async () => {
-  const logInfo = jest.spyOn(console, 'info').mockImplementation(() => {})
+  const logInfo = vi.spyOn(console, 'info').mockImplementation(() => {})
   mockedFetchGearbox.mockResolvedValue({
     status: 404,
     statusText: 'Not Found',
@@ -95,7 +94,7 @@ test('treats a missing adjudication list as an empty list', async () => {
 })
 
 test('logs endpoint and HTTP details when adjudication loading fails', async () => {
-  const logError = jest.spyOn(console, 'error').mockImplementation(() => {})
+  const logError = vi.spyOn(console, 'error').mockImplementation(() => {})
   mockedFetchGearbox.mockResolvedValue({
     ok: false,
     status: 503,

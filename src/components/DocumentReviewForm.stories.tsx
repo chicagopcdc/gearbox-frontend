@@ -1,7 +1,7 @@
-import { action } from '@storybook/addon-actions'
+import { action } from 'storybook/actions'
 import DocumentReviewForm from './DocumentReviewForm'
 import type { RegisterDocument } from '../model'
-import '../index.css'
+import '../tailwind.css'
 
 export default {
   title: 'Forms/DocumentReviewForm',

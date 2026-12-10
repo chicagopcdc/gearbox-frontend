@@ -108,13 +108,13 @@ function RegisterForm({ docsToBeReviewed, onRegister }: RegisterFormProps) {
   }
 
   let accessCodeFieldConfig: RegisterFormFieldConfig | undefined = undefined
-  if (process.env.REACT_APP_ACCESS_CODE)
+  if (import.meta.env.REACT_APP_ACCESS_CODE)
     accessCodeFieldConfig = {
       type: 'text',
       name: 'accessCode',
       label: 'Access code',
       required: true,
-      pattern: process.env.REACT_APP_ACCESS_CODE,
+      pattern: import.meta.env.REACT_APP_ACCESS_CODE,
     }
   const [accessCode, setAccessCode] = useState('')
   function handleAccessCodeChange(e: React.ChangeEvent<HTMLInputElement>) {

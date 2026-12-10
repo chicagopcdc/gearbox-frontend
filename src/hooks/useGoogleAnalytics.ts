@@ -1,6 +1,6 @@
 import ReactGA from 'react-ga4'
 
-const gaTrackingId = process.env.REACT_APP_GA_TRACKING_ID ?? ''
+const gaTrackingId = import.meta.env.REACT_APP_GA_TRACKING_ID ?? ''
 const isUsingGoogleAnalytics =
   gaTrackingId.startsWith('G-') || gaTrackingId.startsWith('UA-')
 
