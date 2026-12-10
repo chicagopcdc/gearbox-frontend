@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { MatchingPageProps } from '../pages/MatchingPage'
 import {
   MatchDetails,
@@ -8,7 +8,11 @@ import {
   MatchGroups,
   UserInputUi,
 } from '../model'
-import { getDefaultValues, markRelevantMatchFields } from '../utils'
+import {
+  getDefaultValues,
+  markRelevantMatchFields,
+  serializeMatchValues,
+} from '../utils'
 import { getMatchInfo } from '../api/middleware'
 import {
   getAllUserInput,
@@ -66,6 +70,7 @@ export function useMatchingSession({
   })
   const [markedFields, setMarkedFields] = useState<MatchFormFieldConfig[]>([])
   const [showAllUserInput, setShowAllUserInput] = useState<boolean>(true)
+  const hasFetchedUserInputRef = useRef(false)
   const [errorDetail, setErrorDetail] = useState<string | null>(null)
   const [triedBrowserLocation, setTriedBrowserLocation] =
     useState<boolean>(false)
@@ -82,9 +87,11 @@ export function useMatchingSession({
   } = useLocationFilter()
 
   useEffect(() => {
-    if (status !== 'not started' || config.fields.length === 0) {
+    // Fetch saved input once, as soon as the field config is available.
+    if (hasFetchedUserInputRef.current || config.fields.length === 0) {
       return
     }
+    hasFetchedUserInputRef.current = true
 
     const fetchData = async () => {
       try {
@@ -103,7 +110,7 @@ export function useMatchingSession({
     }
 
     fetchData()
-  }, [status, config.fields])
+  }, [config.fields])
 
   useEffect(() => {
     setMatchPages(INITIAL_MATCH_PAGES)
@@ -204,8 +211,8 @@ export function useMatchingSession({
 
   function updateMatchInput(newMatchedInput: MatchFormValues) {
     if (
-      JSON.stringify(newMatchedInput) !==
-      JSON.stringify(currentUserInput.values)
+      serializeMatchValues(newMatchedInput) !==
+      serializeMatchValues(currentUserInput.values)
     ) {
       postUserInput(
         newMatchedInput,

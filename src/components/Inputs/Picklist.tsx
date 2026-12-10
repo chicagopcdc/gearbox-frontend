@@ -22,30 +22,34 @@ function Picklist({
   label,
   name,
   options,
-  value = [],
+  value,
   disabled,
   className,
   onChange,
 }: PicklistProps) {
-  const selectedValueIds = new Set(value.map(Number))
+  const selectedValueIds = new Set(
+    (Array.isArray(value) ? value : []).map(Number)
+  )
 
   const selectedOptions = options.filter((option) =>
     selectedValueIds.has(Number(option.value))
   )
 
   const handleChange = (nextOptions: MatchFormFieldOption[]) => {
-    const newlySelectedOption = nextOptions.find(
+    // Every newly selected option may exclude another; the last one selected wins.
+    const newlySelected = nextOptions.filter(
       (option) => !selectedValueIds.has(Number(option.value))
     )
-
-    const exclusiveRuleId = newlySelectedOption?.exclusive_rule_id
-
-    const resolvedOptions =
-      exclusiveRuleId === undefined
-        ? nextOptions
-        : nextOptions.filter(
-            (option) => Number(option.value) !== Number(exclusiveRuleId)
-          )
+    let resolvedOptions = nextOptions
+    for (const option of newlySelected) {
+      const exclusiveRuleId = option.exclusive_rule_id
+      if (exclusiveRuleId === undefined) continue
+      resolvedOptions = resolvedOptions.filter(
+        (o) =>
+          Number(o.value) !== Number(exclusiveRuleId) ||
+          newlySelected.indexOf(o) > newlySelected.indexOf(option)
+      )
+    }
 
     onChange?.({
       target: {
