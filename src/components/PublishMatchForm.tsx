@@ -8,7 +8,7 @@ import { getEligibilityCriteriaFromApi } from '../api/eligibilityCriteria'
 export function PublishMatchForm() {
   const [publishDisabled, setPublishDisabled] = useState(false)
   const [publishStatus, setPublishStatus] = useState<ApiStatus>('not started')
-  const timerIdRef = useRef<NodeJS.Timer | null>(null)
+  const timerIdRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const publish = () => {
     setPublishDisabled(true)
     setPublishStatus('sending')

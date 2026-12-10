@@ -129,7 +129,7 @@ function MatchingPage({
 
     const fetchData = async () => {
       try {
-        if (process.env.ENABLE_PHI) {
+        if (import.meta.env.ENABLE_PHI) {
           const allUserInput = await getAllUserInput(config.fields)
           setAllUserInput(allUserInput)
           setShowAllUserInput(true)

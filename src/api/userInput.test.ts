@@ -1,14 +1,13 @@
+import type { MockedFunction } from 'vitest'
 import type { MatchFormFieldConfig } from '../model'
 import { getAllUserInput, getLatestUserInput, postUserInput } from './userInput'
 import { fetchGearbox } from './utils'
 
-jest.mock('./utils', () => ({
-  fetchGearbox: jest.fn(),
+vi.mock('./utils', () => ({
+  fetchGearbox: vi.fn(),
 }))
 
-const mockedFetchGearbox = fetchGearbox as jest.MockedFunction<
-  typeof fetchGearbox
->
+const mockedFetchGearbox = fetchGearbox as MockedFunction<typeof fetchGearbox>
 
 const fields: MatchFormFieldConfig[] = [
   {
@@ -48,7 +47,7 @@ function response(body: unknown): Response {
 }
 
 beforeEach(() => {
-  jest.resetAllMocks()
+  vi.resetAllMocks()
 })
 
 test('serializes picklist selections as repeated records', async () => {

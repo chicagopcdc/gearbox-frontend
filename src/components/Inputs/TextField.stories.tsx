@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import type { ComponentMeta, ComponentStory } from '@storybook/react'
-import { action } from '@storybook/addon-actions'
+import type { Meta, StoryFn } from '@storybook/react-vite'
+import { action } from 'storybook/actions'
 import TextField from './TextField'
-import '../../index.css'
+import '../../tailwind.css'
 
 function onChange(e: React.BaseSyntheticEvent) {
   return action(`${e.target.value}`)(e)
@@ -11,9 +11,9 @@ function onChange(e: React.BaseSyntheticEvent) {
 export default {
   title: 'Inputs/TextField',
   component: TextField,
-} as ComponentMeta<typeof TextField>
+} as Meta<typeof TextField>
 
-export const Basic: ComponentStory<typeof TextField> = (args) => (
+export const Basic: StoryFn<typeof TextField> = (args) => (
   <div className="m-4">
     <form onChange={onChange} onSubmit={(e) => e.preventDefault()}>
       <TextField {...args} />
@@ -93,7 +93,7 @@ Number.argTypes = {
   },
 }
 
-export const Controlled: ComponentStory<typeof TextField> = (args) => {
+export const Controlled: StoryFn<typeof TextField> = (args) => {
   const [value, setValue] = useState<string>()
   const buttonClassName = 'm-1 px-2 py-1 bg-gray-200 hover:bg-gray-300 text-sm'
 

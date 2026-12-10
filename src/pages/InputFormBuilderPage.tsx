@@ -47,7 +47,7 @@ export function InputFormBuilderPage() {
   const [confirmDisabled, setConfirmDisabled] = useState(true)
   const [loadingStatus, setLoadingStatus] = useState<ApiStatus>('not started')
   const [confirmStatus, setConfirmStatus] = useState<ApiStatus>('not started')
-  const timerIdRef = useRef<NodeJS.Timer | null>(null)
+  const timerIdRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [criteriaNotInMatchForm, setCriteriaNotInMatchForm] = useState<
     Criterion[]
   >([])

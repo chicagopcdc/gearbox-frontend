@@ -30,7 +30,7 @@ npm install
 
 npm run start:dev
 
-visit https://localhost:3000/ and accept certificate if asked
+visit https://localhost:3000/ and accept certificate if asked (this is the Vite dev server)
 
 visit https://<hostname>/dev.html
 

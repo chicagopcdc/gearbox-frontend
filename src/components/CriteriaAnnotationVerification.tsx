@@ -78,7 +78,7 @@ export function CriteriaAnnotationVerification({
   const [isCreating, setIsCreating] = useState<boolean>(false)
   const formRef = useRef<HTMLFormElement>(null)
   const [apiStatus, setApiStatus] = useState<ApiStatus>('not started')
-  const timerIdRef = useRef<NodeJS.Timer | null>(null)
+  const timerIdRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [canPublish, setCanPublish] = useState<boolean>(false)
   const [errorMsg, setErrorMsg] = useState<string>('')
   const isSendingReq = apiStatus === 'sending'

@@ -24,7 +24,7 @@ import { CriteriaAnnotationVerificationPage } from './pages/CriteriaAnnotationVe
 import { CriteriaValueAssignmentPage } from './pages/CriteriaValueAssignmentPage'
 
 function getBasename(): string {
-  let basename = process.env?.PUBLIC_URL || ''
+  let basename = import.meta.env.BASE_URL.replace(/\/$/, '')
 
   // If loading via dev.html, adjust basename
   if (window?.location.pathname.startsWith(`${basename}/dev.html`)) {

@@ -1,8 +1,8 @@
 import React, { useState } from 'react'
-import type { ComponentMeta, ComponentStory } from '@storybook/react'
-import { action } from '@storybook/addon-actions'
+import type { Meta, StoryFn } from '@storybook/react-vite'
+import { action } from 'storybook/actions'
 import Select from './Select'
-import '../../index.css'
+import '../../tailwind.css'
 
 const options = [
   { value: 0, label: 'foo' },
@@ -13,9 +13,9 @@ const options = [
 export default {
   title: 'Inputs/Select',
   component: Select,
-} as ComponentMeta<typeof Select>
+} as Meta<typeof Select>
 
-export const Basic: ComponentStory<typeof Select> = (args) => (
+export const Basic: StoryFn<typeof Select> = (args) => (
   <div className="m-4">
     <form
       onChange={(e: React.ChangeEvent<HTMLFormElement>) =>
@@ -42,7 +42,7 @@ Basic.argTypes = {
   },
 }
 
-export const Controlled: ComponentStory<typeof Select> = (args) => {
+export const Controlled: StoryFn<typeof Select> = (args) => {
   const [value, setValue] = useState<number>()
   const buttonClassName = 'm-1 px-2 py-1 bg-gray-200 hover:bg-gray-300 text-sm'
 
