@@ -1,4 +1,4 @@
-import { RegisterInput, UserData } from '../model'
+import { RegisterDocument, RegisterInput, UserData } from '../model'
 import { fetchGearbox } from './utils'
 
 export function fetchUser() {
@@ -29,7 +29,13 @@ export function updateDocsReviewStatus(status: RegisterInput['reviewStatus']) {
     method: 'POST',
   }).then((res) => {
     if (!res.ok) throw new Error('Failed to update document review status.')
-    return res.json() as Promise<UserData['docs_to_be_reviewed']>
+    // fence returns `{ reviewed, missing }`; `missing` are the documents that
+    // still need review. Also accept a plain list of remaining documents.
+    return res
+      .json()
+      .then((body: RegisterDocument[] | { missing?: RegisterDocument[] }) =>
+        Array.isArray(body) ? body : body.missing ?? []
+      )
   })
 }
 
