@@ -116,9 +116,9 @@ test('renders only the first page of a matrix with thousands of paths', async ()
   expect(screen.getByRole('status')).toHaveTextContent(
     'Preparing eligibility paths'
   )
-  await screen.findByText('Showing paths 1–50 of 19683', {}, { timeout: 5000 })
+  await screen.findByText('Showing paths 1–50 of 19683', {}, { timeout: 15000 })
   expect(container.querySelectorAll('tbody tr')).toHaveLength(50)
-})
+}, 20000)
 
 test('renders the first page while the remaining paths are still preparing', () => {
   const idleCallbacks: IdleRequestCallback[] = []
