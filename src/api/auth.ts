@@ -30,12 +30,10 @@ export function updateDocsReviewStatus(status: RegisterInput['reviewStatus']) {
   }).then((res) => {
     if (!res.ok) throw new Error('Failed to update document review status.')
     // fence returns `{ reviewed, missing }`; `missing` are the documents that
-    // still need review. Also accept a plain list of remaining documents.
+    // still need review.
     return res
       .json()
-      .then((body: RegisterDocument[] | { missing?: RegisterDocument[] }) =>
-        Array.isArray(body) ? body : body.missing ?? []
-      )
+      .then((body: { missing: RegisterDocument[] }) => body.missing)
   })
 }
 

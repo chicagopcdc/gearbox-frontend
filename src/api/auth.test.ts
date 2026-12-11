@@ -35,11 +35,6 @@ test('returns an empty list when nothing is missing', async () => {
   await expect(updateDocsReviewStatus({ 1: true })).resolves.toEqual([])
 })
 
-test('accepts a plain list of remaining documents', async () => {
-  respondWith([doc])
-  await expect(updateDocsReviewStatus({ 2: true })).resolves.toEqual([doc])
-})
-
 test('throws when the request fails', async () => {
   respondWith({}, false)
   await expect(updateDocsReviewStatus({ 1: true })).rejects.toThrow(
