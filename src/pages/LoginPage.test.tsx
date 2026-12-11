@@ -17,4 +17,5 @@ test('renders Google login button with accessible label and type="button"', asyn
 
   await user.click(button)
   expect(loginWithGoogle).toHaveBeenCalledTimes(1)
+  expect(loginWithGoogle).toHaveBeenCalledWith()
 })
