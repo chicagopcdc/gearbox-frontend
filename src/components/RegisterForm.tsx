@@ -157,7 +157,7 @@ function RegisterForm({ docsToBeReviewed, onRegister }: RegisterFormProps) {
           role="alert"
           className="rounded bg-red-50 border border-red-200 text-red-700 p-4 mb-4"
         >
-          Something went wrong: {error.message}. Please try again.
+          Something went wrong: {error.message} Please try again.
         </div>
       )}
       {userFieldsConfig.map(
