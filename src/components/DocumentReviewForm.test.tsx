@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react'
+import { render, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { RegisterDocument } from '../model'
 import DocumentReviewForm from './DocumentReviewForm'
@@ -67,4 +67,38 @@ test('can submit if all required docs reviewed', async () => {
   // can submit
   await user.click(submitButton)
   expect(submitButton).toHaveTextContent('Completing...')
+})
+
+test('shows an inline error and allows retry when review fails', async () => {
+  const user = userEvent.setup()
+  const onReview = vi
+    .fn()
+    .mockRejectedValueOnce(new Error('Review failed.'))
+    .mockResolvedValueOnce(undefined)
+  const { getByLabelText, getByRole, queryByRole } = render(
+    <DocumentReviewForm
+      docsToBeReviewed={DOCS_TO_BE_REVIEWED}
+      onReview={onReview}
+    />
+  )
+
+  for (const document of DOCS_TO_BE_REVIEWED)
+    if (document.required)
+      await user.click(
+        getByLabelText(`I have read and agree to the ${document.name}`)
+      )
+
+  const submitButton = getByRole('button')
+  await user.click(submitButton)
+
+  const alert = await waitFor(() => getByRole('alert'))
+  expect(alert).toHaveTextContent(
+    'Something went wrong: Review failed. Please try again.'
+  )
+  expect(submitButton).toHaveTextContent('Complete')
+  expect(submitButton).toBeEnabled()
+
+  await user.click(submitButton)
+  expect(onReview).toHaveBeenCalledTimes(2)
+  await waitFor(() => expect(queryByRole('alert')).not.toBeInTheDocument())
 })
