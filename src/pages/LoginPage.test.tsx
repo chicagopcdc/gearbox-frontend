@@ -3,8 +3,8 @@ import userEvent from '@testing-library/user-event'
 import LoginPage from './LoginPage'
 import { loginWithGoogle } from '../api/auth'
 
-jest.mock('../api/auth', () => ({
-  loginWithGoogle: jest.fn(),
+vi.mock('../api/auth', () => ({
+  loginWithGoogle: vi.fn(),
 }))
 
 test('renders Google login button with accessible label and type="button"', async () => {
