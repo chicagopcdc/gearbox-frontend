@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { MatchingPageProps } from '../pages/MatchingPage'
+import type { GearboxData } from './useGearboxData'
 import {
   MatchDetails,
   MatchFormFieldConfig,
@@ -38,11 +38,7 @@ const INITIAL_MATCH_COUNTS: MatchGroupCounts = {
   undetermined: 0,
 }
 
-export function useMatchingSession({
-  action,
-  state,
-  status,
-}: MatchingPageProps) {
+export function useMatchingSession({ action, state }: GearboxData) {
   const { fetchAll } = action
   const { conditions, config, criteria, studies } = state
 

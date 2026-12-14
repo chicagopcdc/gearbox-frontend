@@ -2,6 +2,5 @@ interface Window {
   RUNTIME_CONFIG: {
     DEPLOY_PRODUCTION_DATA_URL?: string
     REFRESH_PRODUCTION_DATA_URL?: string
-    ENHANCED_UI?: string
   }
 }

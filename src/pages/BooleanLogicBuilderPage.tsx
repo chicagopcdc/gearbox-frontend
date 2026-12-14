@@ -1,6 +1,6 @@
 import '@react-awesome-query-builder/ui/css/compact_styles.css'
 import React, { useEffect, useState } from 'react'
-import { MatchingPageProps } from './MatchingPage'
+import { GearboxData } from '../hooks/useGearboxData'
 import TrialCard from '../components/TrialCard'
 import { BooleanLogicBuilder } from '../components/BooleanLogicBuilder'
 import { Tab, TabList, TabPanel, Tabs } from 'react-tabs'
@@ -31,7 +31,7 @@ export function BooleanLogicBuilderPage({
   gearboxState,
   isSuperAdmin,
 }: {
-  gearboxState: MatchingPageProps['state']
+  gearboxState: GearboxData['state']
   isSuperAdmin: boolean
 }) {
   const [currentTab, setCurrentTab] = useState(0)

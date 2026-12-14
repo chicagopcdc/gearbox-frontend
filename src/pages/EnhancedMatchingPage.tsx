@@ -10,7 +10,7 @@ import { ErrorRetry } from '../components/ErrorRetry'
 import { useModal } from '../hooks/useModal'
 import { UserInputModal } from '../components/UserInputModal'
 import { LocationFilterSection } from '../components/LocationFilterSection'
-import type { MatchingPageProps } from './MatchingPage'
+import type { GearboxData } from '../hooks/useGearboxData'
 import { useMatchingSession } from '../hooks/useMatchingSession'
 import { useFieldSearchIndex } from '../components/enhanced/useFieldSearchIndex'
 import { useManageItemScrollPosition } from '../hooks/useManageItemScrollPosition'
@@ -35,7 +35,7 @@ function EnhancedMatchingPage({
   state,
   status,
   importantQuestionsConfig,
-}: MatchingPageProps) {
+}: GearboxData) {
   const { fetchAll } = action
   const { config } = state
 
