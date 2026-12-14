@@ -7,6 +7,7 @@ export type EligibilityPath = MatchInfo[]
 const PATHS_PER_PAGE = 50
 const MAX_HEATMAP_PATHS = 50000
 const PATH_PREPARATION_BATCH_SIZE = 200
+const EMPTY_PATIENT_VALUES: Record<string, unknown> = {}
 
 function isAlgorithm(
   criterion: MatchInfo | MatchInfoAlgorithm
@@ -32,15 +33,25 @@ export function getEligibilityPaths(
   )
 }
 
+// Path counts are requested for every generated path, so cache them per
+// (immutable) algorithm node.
+const pathCountCache = new WeakMap<MatchInfoAlgorithm, number>()
+
 export function countEligibilityPaths(algorithm: MatchInfoAlgorithm): number {
+  const cached = pathCountCache.get(algorithm)
+  if (cached !== undefined) return cached
+
   const childCounts = algorithm.criteria.map((criterion) =>
     isAlgorithm(criterion) ? countEligibilityPaths(criterion) : 1
   )
 
-  if (algorithm.operator === 'OR')
-    return childCounts.reduce((total, count) => total + count, 0)
+  const count =
+    algorithm.operator === 'OR'
+      ? childCounts.reduce((total, count) => total + count, 0)
+      : childCounts.reduce((total, count) => total * count, 1)
 
-  return childCounts.reduce((total, count) => total * count, 1)
+  pathCountCache.set(algorithm, count)
+  return count
 }
 
 function getEligibilityPathAtIndex(
@@ -70,14 +81,20 @@ function getEligibilityPathAtIndex(
     isAlgorithm(criterion) ? countEligibilityPaths(criterion) : 1
   )
 
+  // Number of paths contributed by the criteria after each position.
+  const pathsAfter: number[] = new Array(childCounts.length)
+  let suffixProduct = 1
+  for (let i = childCounts.length - 1; i >= 0; i--) {
+    pathsAfter[i] = suffixProduct
+    suffixProduct *= childCounts[i]
+  }
+
   return algorithm.criteria.flatMap((criterion, criterionIndex) => {
     if (!isAlgorithm(criterion)) return [criterion]
 
-    const pathsAfterCriterion = childCounts
-      .slice(criterionIndex + 1)
-      .reduce((total, count) => total * count, 1)
     const criterionPathIndex =
-      Math.floor(pathIndex / pathsAfterCriterion) % childCounts[criterionIndex]
+      Math.floor(pathIndex / pathsAfter[criterionIndex]) %
+      childCounts[criterionIndex]
 
     return getEligibilityPathAtIndex(criterion, criterionPathIndex)
   })
@@ -158,6 +175,36 @@ export function orderEligibilityPaths(
     .map(({ path }) => path)
 }
 
+type EligibilitySortKey = {
+  statusOrder: number
+  distance: number
+}
+
+function getEligibilitySortKey(
+  path: EligibilityPath,
+  overallStatus: boolean | undefined
+): EligibilitySortKey {
+  const status = getPathStatus(path, overallStatus)
+
+  return {
+    statusOrder: status === true ? 0 : status === undefined ? 1 : 2,
+    distance: getDistanceToMatch(path),
+  }
+}
+
+function compareSortKeys(
+  left: EligibilitySortKey,
+  right: EligibilitySortKey,
+  leftOriginalIndex: number,
+  rightOriginalIndex: number
+): number {
+  return (
+    left.statusOrder - right.statusOrder ||
+    left.distance - right.distance ||
+    leftOriginalIndex - rightOriginalIndex
+  )
+}
+
 export function compareEligibilityPaths(
   leftPath: EligibilityPath,
   rightPath: EligibilityPath,
@@ -165,50 +212,50 @@ export function compareEligibilityPaths(
   leftOriginalIndex = 0,
   rightOriginalIndex = 0
 ): number {
-  const statusOrder = (status: boolean | undefined) =>
-    status === true ? 0 : status === undefined ? 1 : 2
-  const statusDifference =
-    statusOrder(getPathStatus(leftPath, overallStatus)) -
-    statusOrder(getPathStatus(rightPath, overallStatus))
-
-  if (statusDifference !== 0) return statusDifference
-
-  const distanceDifference =
-    getDistanceToMatch(leftPath) - getDistanceToMatch(rightPath)
-
-  return distanceDifference || leftOriginalIndex - rightOriginalIndex
+  return compareSortKeys(
+    getEligibilitySortKey(leftPath, overallStatus),
+    getEligibilitySortKey(rightPath, overallStatus),
+    leftOriginalIndex,
+    rightOriginalIndex
+  )
 }
 
+// The sort key is computed once per path so that sorting and repeatedly
+// merging batches does not recompute it on every comparison.
 type IndexedEligibilityPath = {
   originalIndex: number
   path: EligibilityPath
+  sortKey: EligibilitySortKey
+}
+
+function compareIndexedPaths(
+  left: IndexedEligibilityPath,
+  right: IndexedEligibilityPath
+): number {
+  return compareSortKeys(
+    left.sortKey,
+    right.sortKey,
+    left.originalIndex,
+    right.originalIndex
+  )
 }
 
 function mergeOrderedPaths(
   leftPaths: IndexedEligibilityPath[],
-  rightPaths: IndexedEligibilityPath[],
-  overallStatus: boolean | undefined
+  rightPaths: IndexedEligibilityPath[]
 ): IndexedEligibilityPath[] {
   const mergedPaths: IndexedEligibilityPath[] = []
   let leftIndex = 0
   let rightIndex = 0
 
   while (leftIndex < leftPaths.length && rightIndex < rightPaths.length) {
-    const leftPath = leftPaths[leftIndex]
-    const rightPath = rightPaths[rightIndex]
-    const comparison = compareEligibilityPaths(
-      leftPath.path,
-      rightPath.path,
-      overallStatus,
-      leftPath.originalIndex,
-      rightPath.originalIndex
-    )
-
-    if (comparison <= 0) {
-      mergedPaths.push(leftPath)
+    if (
+      compareIndexedPaths(leftPaths[leftIndex], rightPaths[rightIndex]) <= 0
+    ) {
+      mergedPaths.push(leftPaths[leftIndex])
       leftIndex += 1
     } else {
-      mergedPaths.push(rightPath)
+      mergedPaths.push(rightPaths[rightIndex])
       rightIndex += 1
     }
   }
@@ -286,7 +333,7 @@ type EligibilityMatrixProps = {
 function EligibilityMatrix({
   matchInfoAlgorithm,
   overallStatus,
-  patientValues = {},
+  patientValues = EMPTY_PATIENT_VALUES,
 }: EligibilityMatrixProps) {
   const [isDetailedView, setIsDetailedView] = useState(false)
   const [page, setPage] = useState(0)
@@ -349,20 +396,24 @@ function EligibilityMatrix({
       ).map((path, batchIndex) => ({
         originalIndex: nextPathIndex + batchIndex,
         path,
+        sortKey: getEligibilitySortKey(path, overallStatus),
       }))
 
-      batchPaths.sort((left, right) =>
-        compareEligibilityPaths(
-          left.path,
-          right.path,
-          overallStatus,
-          left.originalIndex,
-          right.originalIndex
-        )
-      )
-      orderedPaths = mergeOrderedPaths(orderedPaths, batchPaths, overallStatus)
+      batchPaths.sort(compareIndexedPaths)
+      orderedPaths = mergeOrderedPaths(orderedPaths, batchPaths)
       nextPathIndex += batchPaths.length
-      setPaths(orderedPaths.map(({ path }) => path))
+      const isLastBatch = nextPathIndex >= pathCount
+      // While preparing, only the first page is displayed, so avoid copying
+      // the whole list into state (and re-rendering) on every batch.
+      const nextPaths = (
+        isLastBatch ? orderedPaths : orderedPaths.slice(0, PATHS_PER_PAGE)
+      ).map(({ path }) => path)
+      setPaths((currentPaths) =>
+        currentPaths.length === nextPaths.length &&
+        currentPaths.every((path, index) => path === nextPaths[index])
+          ? currentPaths
+          : nextPaths
+      )
       setProcessedPathCount(nextPathIndex)
 
       if (nextPathIndex < pathCount) {
@@ -402,6 +453,113 @@ function EligibilityMatrix({
       patientValues[column]
     )}. Required: ${requirements}`
   }
+
+  const overviewRows = useMemo(
+    () =>
+      visiblePaths.map(({ criteriaByColumn, pathIndex, pathStatus }) => {
+        return (
+          <tr key={`overview-path-${pathIndex}`}>
+            <th className="sticky left-0 z-10 h-6 border-b border-r bg-white p-1 font-medium">
+              {pathIndex + 1}
+            </th>
+            {columns.map((column) => {
+              const criteria = criteriaByColumn.get(column) ?? []
+
+              return criteria.length === 0 ? (
+                <td
+                  className="h-6 border-b border-r bg-white p-0"
+                  key={column}
+                  title={`${column} is not required for path ${pathIndex + 1}`}
+                />
+              ) : (
+                <td
+                  aria-label={getCellDetails(criteria, column)}
+                  className={`h-6 border p-0 ${getStatusClasses(
+                    getStatus(criteria)
+                  )}`}
+                  key={column}
+                  title={getCellDetails(criteria, column)}
+                />
+              )
+            })}
+            <td
+              aria-label={getStatusLabel(pathStatus)}
+              className={`sticky right-0 h-6 border p-0 ${getStatusClasses(
+                pathStatus
+              )}`}
+              title={getStatusLabel(pathStatus)}
+            />
+          </tr>
+        )
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [columns, patientValues, visiblePaths]
+  )
+  const detailedRows = useMemo(
+    () =>
+      visiblePaths.map(({ criteriaByColumn, pathIndex, pathStatus }) => {
+        return (
+          <tr key={`path-${pathIndex}`}>
+            <th className="sticky left-0 z-10 border-b border-r bg-white p-2 font-medium">
+              Path {pathIndex + 1}
+            </th>
+            {columns.map((column) => {
+              const criteria = criteriaByColumn.get(column) ?? []
+
+              if (criteria.length === 0) {
+                return (
+                  <td
+                    aria-label={`${column} is not required for path ${
+                      pathIndex + 1
+                    }`}
+                    className="border-b border-r p-2 text-center text-gray-400"
+                    key={column}
+                  >
+                    —
+                  </td>
+                )
+              }
+
+              const status = getStatus(criteria)
+
+              const details = getCellDetails(criteria, column)
+
+              return (
+                <td className="border-b border-r p-1" key={column}>
+                  <div
+                    aria-label={details}
+                    className={`min-h-[3rem] cursor-help rounded border p-2 ${getStatusClasses(
+                      status
+                    )}`}
+                    title={details}
+                  >
+                    <span className="font-medium">
+                      {getStatusLabel(status)}
+                    </span>
+                    {criteria.length > 1 && (
+                      <span className="mt-1 block text-xs">
+                        {criteria.length} requirements
+                      </span>
+                    )}
+                  </div>
+                </td>
+              )
+            })}
+            <td className="sticky right-0 border-b bg-white p-1">
+              <div
+                className={`rounded border p-2 font-medium ${getStatusClasses(
+                  pathStatus
+                )}`}
+              >
+                {getStatusLabel(pathStatus)}
+              </div>
+            </td>
+          </tr>
+        )
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [columns, patientValues, visiblePaths]
+  )
 
   return (
     <div>
@@ -504,48 +662,7 @@ function EligibilityMatrix({
                 </th>
               </tr>
             </thead>
-            <tbody>
-              {visiblePaths.map(
-                ({ criteriaByColumn, pathIndex, pathStatus }) => {
-                  return (
-                    <tr key={`overview-path-${pathIndex}`}>
-                      <th className="sticky left-0 z-10 h-6 border-b border-r bg-white p-1 font-medium">
-                        {pathIndex + 1}
-                      </th>
-                      {columns.map((column) => {
-                        const criteria = criteriaByColumn.get(column) ?? []
-
-                        return criteria.length === 0 ? (
-                          <td
-                            className="h-6 border-b border-r bg-white p-0"
-                            key={column}
-                            title={`${column} is not required for path ${
-                              pathIndex + 1
-                            }`}
-                          />
-                        ) : (
-                          <td
-                            aria-label={getCellDetails(criteria, column)}
-                            className={`h-6 border p-0 ${getStatusClasses(
-                              getStatus(criteria)
-                            )}`}
-                            key={column}
-                            title={getCellDetails(criteria, column)}
-                          />
-                        )
-                      })}
-                      <td
-                        aria-label={getStatusLabel(pathStatus)}
-                        className={`sticky right-0 h-6 border p-0 ${getStatusClasses(
-                          pathStatus
-                        )}`}
-                        title={getStatusLabel(pathStatus)}
-                      />
-                    </tr>
-                  )
-                }
-              )}
-            </tbody>
+            <tbody>{overviewRows}</tbody>
           </table>
         </div>
       ) : (
@@ -569,70 +686,7 @@ function EligibilityMatrix({
                 </th>
               </tr>
             </thead>
-            <tbody>
-              {visiblePaths.map(
-                ({ criteriaByColumn, pathIndex, pathStatus }) => {
-                  return (
-                    <tr key={`path-${pathIndex}`}>
-                      <th className="sticky left-0 z-10 border-b border-r bg-white p-2 font-medium">
-                        Path {pathIndex + 1}
-                      </th>
-                      {columns.map((column) => {
-                        const criteria = criteriaByColumn.get(column) ?? []
-
-                        if (criteria.length === 0) {
-                          return (
-                            <td
-                              aria-label={`${column} is not required for path ${
-                                pathIndex + 1
-                              }`}
-                              className="border-b border-r p-2 text-center text-gray-400"
-                              key={column}
-                            >
-                              —
-                            </td>
-                          )
-                        }
-
-                        const status = getStatus(criteria)
-
-                        const details = getCellDetails(criteria, column)
-
-                        return (
-                          <td className="border-b border-r p-1" key={column}>
-                            <div
-                              aria-label={details}
-                              className={`min-h-[3rem] cursor-help rounded border p-2 ${getStatusClasses(
-                                status
-                              )}`}
-                              title={details}
-                            >
-                              <span className="font-medium">
-                                {getStatusLabel(status)}
-                              </span>
-                              {criteria.length > 1 && (
-                                <span className="mt-1 block text-xs">
-                                  {criteria.length} requirements
-                                </span>
-                              )}
-                            </div>
-                          </td>
-                        )
-                      })}
-                      <td className="sticky right-0 border-b bg-white p-1">
-                        <div
-                          className={`rounded border p-2 font-medium ${getStatusClasses(
-                            pathStatus
-                          )}`}
-                        >
-                          {getStatusLabel(pathStatus)}
-                        </div>
-                      </td>
-                    </tr>
-                  )
-                }
-              )}
-            </tbody>
+            <tbody>{detailedRows}</tbody>
           </table>
         </div>
       )}

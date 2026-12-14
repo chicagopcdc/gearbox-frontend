@@ -30,7 +30,7 @@ export function CriteriaBuilderModal({
   closeModal: () => void
   setUpdated: Dispatch<SetStateAction<boolean>>
 }) {
-  const timerIdRef = useRef<NodeJS.Timer | null>(null)
+  const timerIdRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [
     studyVersion,
     queryBuilderState,

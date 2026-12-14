@@ -77,7 +77,7 @@ export function UserActionCard({
         </li>
       </ul>
       <p className="italic text-xs">
-        UI version: {process.env.REACT_APP_VERSION}
+        UI version: {import.meta.env.REACT_APP_VERSION}
       </p>
       <p className="italic text-xs">
         Gearbox Middleware version: {middlewareVersion}

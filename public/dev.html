@@ -18,7 +18,7 @@
 
     <meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <!-- Use simple paths, not %PUBLIC_URL% -->
+    <!-- Use simple paths -->
     <link rel="icon" href="/favicon.ico" />
     <link rel="apple-touch-icon" href="/logo192.png" />
     <link rel="manifest" href="/manifest.json" />
@@ -29,10 +29,9 @@
     <noscript>You need to enable JavaScript to run this app.</noscript>
     <div id="root"></div>
 
-    <!-- Load bundle from local dev server -->
-    <script
-      type="text/javascript"
-      src="https://localhost:3000/static/js/bundle.js"
-    ></script>
+    <!-- Load the app from the local Vite dev server -->
+    <script type="module" src="/dev-react-refresh.js"></script>
+    <script type="module" src="https://localhost:3000/@vite/client"></script>
+    <script type="module" src="https://localhost:3000/src/index.tsx"></script>
   </body>
 </html>

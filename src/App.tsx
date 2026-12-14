@@ -8,6 +8,7 @@ import {
 import Layout from './Layout'
 import AboutPage from './pages/AboutPage'
 import MatchingPage from './pages/MatchingPage'
+import EnhancedMatchingPage from './pages/EnhancedMatchingPage'
 import LandingPage from './pages/LandingPage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
@@ -15,7 +16,6 @@ import { BooleanLogicBuilderPage } from './pages/BooleanLogicBuilderPage'
 import DocumentReviewPage from './pages/DocumentReviewPage'
 import useAuth from './hooks/useAuth'
 import useGearboxData from './hooks/useGearboxData'
-import { useGoogleAnalytics } from './hooks/useGoogleAnalytics'
 import { ErrorRetry } from './components/ErrorRetry'
 import { AdminPage } from './pages/AdminPage'
 import { InputFormBuilderPage } from './pages/InputFormBuilderPage'
@@ -23,7 +23,7 @@ import { CriteriaAnnotationVerificationPage } from './pages/CriteriaAnnotationVe
 import { CriteriaValueAssignmentPage } from './pages/CriteriaValueAssignmentPage'
 
 function getBasename(): string {
-  let basename = process.env?.PUBLIC_URL || ''
+  let basename = import.meta.env.BASE_URL.replace(/\/$/, '')
 
   // If loading via dev.html, adjust basename
   if (window?.location.pathname.startsWith(`${basename}/dev.html`)) {
@@ -41,7 +41,6 @@ function App() {
   const gearboxDataAdmin = auth.user?.authz['/services/gearbox/data-admin']
   const isSuperAdmin = !!gearboxDataAdmin && !!gearboxDataAdmin.length
   const userId = auth.user?.sub ?? ''
-  useGoogleAnalytics(userId)
 
   if (
     auth.loadingStatus === 'not started' ||
@@ -71,6 +70,8 @@ function App() {
                 <Navigate to="/register" replace />
               ) : auth.hasDocsToBeReviewed ? (
                 <Navigate to="/document-review" replace />
+              ) : window.RUNTIME_CONFIG?.ENHANCED_UI === 'true' ? (
+                <EnhancedMatchingPage {...gearboxData} />
               ) : (
                 <MatchingPage {...gearboxData} />
               )

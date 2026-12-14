@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import type { ComponentMeta, ComponentStory } from '@storybook/react'
-import { action } from '@storybook/addon-actions'
+import type { Meta, StoryFn } from '@storybook/react-vite'
+import { action } from 'storybook/actions'
 import Radio from './Radio'
-import '../../index.css'
+import '../../tailwind.css'
 
 const options = [
   { value: 0, label: 'foo' },
@@ -13,9 +13,9 @@ const options = [
 export default {
   title: 'Inputs/Radio',
   component: Radio,
-} as ComponentMeta<typeof Radio>
+} as Meta<typeof Radio>
 
-export const Basic: ComponentStory<typeof Radio> = (args) => (
+export const Basic: StoryFn<typeof Radio> = (args) => (
   <div className="m-4">
     <Radio {...args} />
   </div>
@@ -35,7 +35,7 @@ Basic.argTypes = {
   },
 }
 
-export const Controlled: ComponentStory<typeof Radio> = (args) => {
+export const Controlled: StoryFn<typeof Radio> = (args) => {
   const [value, setValue] = useState<number>()
   const buttonClassName = 'm-1 px-2 py-1 bg-gray-200 hover:bg-gray-300 text-sm'
 

@@ -1,15 +1,15 @@
 import { useState } from 'react'
-import type { ComponentMeta, ComponentStory } from '@storybook/react'
-import { action } from '@storybook/addon-actions'
+import type { Meta, StoryFn } from '@storybook/react-vite'
+import { action } from 'storybook/actions'
 import Textarea from './Textarea'
-import '../../index.css'
+import '../../tailwind.css'
 
 export default {
   title: 'Inputs/Textarea',
   component: Textarea,
-} as ComponentMeta<typeof Textarea>
+} as Meta<typeof Textarea>
 
-export const Basic: ComponentStory<typeof Textarea> = (args) => (
+export const Basic: StoryFn<typeof Textarea> = (args) => (
   <div className="m-4">
     <form
       onChange={(e: React.ChangeEvent<HTMLFormElement>) =>
@@ -28,7 +28,7 @@ Basic.args = {
   placeholder: 'Type some text here',
 }
 
-export const Controlled: ComponentStory<typeof Textarea> = (args) => {
+export const Controlled: StoryFn<typeof Textarea> = (args) => {
   const [value, setValue] = useState<string>()
   const buttonClassName = 'm-1 px-2 py-1 bg-gray-200 hover:bg-gray-300 text-sm'
 

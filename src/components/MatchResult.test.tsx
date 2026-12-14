@@ -1,9 +1,9 @@
 import { fireEvent, render } from '@testing-library/react'
 import MatchResult from './MatchResult'
 
-const mockTrialMapModalSpy = jest.fn()
+const mockTrialMapModalSpy = vi.fn()
 
-jest.mock('./TrialMapModal', () => ({
+vi.mock('./TrialMapModal', () => ({
   __esModule: true,
   default: (props: unknown) => {
     mockTrialMapModalSpy(props)
@@ -22,8 +22,8 @@ test('labels undetermined trial results as potential matches', () => {
       matchCounts={{ matched: 0, undetermined: 12, unmatched: 0 }}
       pageSize={10}
       matchPages={{ matched: 1, undetermined: 1, unmatched: 1 }}
-      onChangeMatchPage={jest.fn()}
-      onSetMatchPage={jest.fn()}
+      onChangeMatchPage={vi.fn()}
+      onSetMatchPage={vi.fn()}
     />
   )
 
@@ -36,7 +36,11 @@ test('labels undetermined trial results as potential matches', () => {
 
 test('passes the full match groups, not the paginated page, to the map modal', () => {
   const paginatedMatchGroups = { matched: [1], undetermined: [], unmatched: [] }
-  const allMatchGroups = { matched: [1, 2, 3, 4, 5], undetermined: [6], unmatched: [] }
+  const allMatchGroups = {
+    matched: [1, 2, 3, 4, 5],
+    undetermined: [6],
+    unmatched: [],
+  }
 
   const { getByText } = render(
     <MatchResult
@@ -48,8 +52,8 @@ test('passes the full match groups, not the paginated page, to the map modal', (
       matchCounts={{ matched: 5, undetermined: 1, unmatched: 0 }}
       pageSize={4}
       matchPages={{ matched: 1, undetermined: 1, unmatched: 1 }}
-      onChangeMatchPage={jest.fn()}
-      onSetMatchPage={jest.fn()}
+      onChangeMatchPage={vi.fn()}
+      onSetMatchPage={vi.fn()}
     />
   )
 
@@ -71,8 +75,8 @@ test('shows mapErrorDetail near the Map View button when set', () => {
       matchCounts={{ matched: 0, undetermined: 0, unmatched: 0 }}
       pageSize={4}
       matchPages={{ matched: 1, undetermined: 1, unmatched: 1 }}
-      onChangeMatchPage={jest.fn()}
-      onSetMatchPage={jest.fn()}
+      onChangeMatchPage={vi.fn()}
+      onSetMatchPage={vi.fn()}
     />
   )
 

@@ -1,7 +1,7 @@
-import { action } from '@storybook/addon-actions'
+import { action } from 'storybook/actions'
 import MatchForm from './MatchForm'
 import type { MatchFormConfig, MatchFormValues } from '../model'
-import '../index.css'
+import '../tailwind.css'
 
 export default {
   title: 'Forms/MatchForm',

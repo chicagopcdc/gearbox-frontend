@@ -17,9 +17,11 @@ function LoginPage() {
 
         <div className="mb-4 flex justify-center">
           <button
+            type="button"
+            aria-label="Log in with Google"
             className="bg-cover bg-no-repeat border-0"
             id="google-login-btn"
-            onClick={loginWithGoogle}
+            onClick={() => loginWithGoogle()}
           ></button>
         </div>
         <p className="text-sm">

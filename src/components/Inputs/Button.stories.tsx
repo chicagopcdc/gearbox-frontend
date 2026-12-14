@@ -1,14 +1,14 @@
-import type { ComponentMeta, ComponentStory } from '@storybook/react'
-import { action } from '@storybook/addon-actions'
+import type { Meta, StoryFn } from '@storybook/react-vite'
+import { action } from 'storybook/actions'
 import Button from './Button'
-import '../../index.css'
+import '../../tailwind.css'
 
 export default {
   title: 'Inputs/Button',
   components: Button,
-} as ComponentMeta<typeof Button>
+} as Meta<typeof Button>
 
-export const Basic: ComponentStory<typeof Button> = (args) => (
+export const Basic: StoryFn<typeof Button> = (args) => (
   <div className="m-4">
     <Button {...args} />
   </div>

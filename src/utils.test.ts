@@ -952,7 +952,7 @@ const jsonGroup: JsonGroup = {
 }
 describe('getQueryBuilderValue', () => {
   test('when algorithm is undefined or null', () => {
-    jest.spyOn(QbUtils, 'uuid').mockReturnValue('1')
+    vi.spyOn(QbUtils, 'uuid').mockReturnValue('1')
     const expected: JsonGroup = {
       id: '1',
       type: 'group',
@@ -966,7 +966,7 @@ describe('getQueryBuilderValue', () => {
   })
 
   test('when algorithm is not undefined or null', () => {
-    jest.spyOn(QbUtils, 'uuid').mockReturnValue('1')
+    vi.spyOn(QbUtils, 'uuid').mockReturnValue('1')
 
     const eligibilityCriteria: EligibilityCriterion[] = [
       {

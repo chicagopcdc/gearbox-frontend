@@ -1,5 +1,5 @@
 // components/LocationFilterSection.tsx
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import Button from './Inputs/Button'
 import { AddressSuggestion, LocationFilterState, LocationMode } from '../model'
 import { autocompleteAddress } from '../api/addressAutocomplete'
@@ -26,6 +26,7 @@ export const LocationFilterSection: React.FC<LocationFilterSectionProps> = ({
   const [showPasteModal, setShowPasteModal] = useState(false)
   const [pasteValue, setPasteValue] = useState('')
   const [pasteError, setPasteError] = useState<string | null>(null)
+  const addressInputRef = useRef<HTMLInputElement>(null)
 
   const [addressSuggestions, setAddressSuggestions] = useState<
     AddressSuggestion[]
@@ -172,6 +173,7 @@ export const LocationFilterSection: React.FC<LocationFilterSectionProps> = ({
   }
 
   function selectAddressSuggestion(suggestion: AddressSuggestion) {
+    addressInputRef.current?.focus()
     onChange({
       ...filter,
       address: suggestion.formatted,
@@ -331,16 +333,19 @@ export const LocationFilterSection: React.FC<LocationFilterSectionProps> = ({
       ) : (
         <>
           <div className="space-y-2 mb-2">
-            <label className="text-xs text-gray-700 relative block">
-              <span className="block mb-1">Address</span>
-              <input
-                type="text"
-                value={filter.address}
-                onChange={(e) => handleAddressChange(e.target.value)}
-                placeholder="Street, city, state/province, country, postal code"
-                className="w-full rounded border border-gray-300 px-2 py-1 text-sm"
-                autoComplete="off"
-              />
+            <div className="text-xs text-gray-700 relative">
+              <label className="block">
+                <span className="block mb-1">Address</span>
+                <input
+                  ref={addressInputRef}
+                  type="text"
+                  value={filter.address}
+                  onChange={(e) => handleAddressChange(e.target.value)}
+                  placeholder="Street, city, state/province, country, postal code"
+                  className="w-full rounded border border-gray-300 px-2 py-1 text-sm"
+                  autoComplete="off"
+                />
+              </label>
 
               {addressSearchError && (
                 <p className="mt-1 text-[0.7rem] text-red-600" role="alert">
@@ -360,10 +365,7 @@ export const LocationFilterSection: React.FC<LocationFilterSectionProps> = ({
                         <button
                           type="button"
                           className="w-full px-2 py-2 text-left hover:bg-gray-100"
-                          onMouseDown={(e) => {
-                            e.preventDefault()
-                            selectAddressSuggestion(suggestion)
-                          }}
+                          onClick={() => selectAddressSuggestion(suggestion)}
                         >
                           <span className="block text-gray-900">
                             {suggestion.addressLine1 || suggestion.formatted}
@@ -379,7 +381,7 @@ export const LocationFilterSection: React.FC<LocationFilterSectionProps> = ({
                   )}
                 </ul>
               )}
-            </label>
+            </div>
 
             <label className="text-xs text-gray-700">
               <span className="block mb-1">Max distance (Default 25)</span>

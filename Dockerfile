@@ -1,8 +1,10 @@
-FROM quay.io/pcdc/node-lts-alpine:18-alpine as build-stage
+FROM quay.io/pcdc/node-lts-alpine:22-alpine as build-stage
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 COPY public ./public
+COPY index.html ./
+COPY vite.config.mts ./
 COPY src ./src
 COPY .env.production ./
 COPY tailwind.config.js ./

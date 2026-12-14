@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react'
+import { render, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { RegisterDocument } from '../model'
 import RegisterForm from './RegisterForm'
@@ -121,4 +121,43 @@ test('can submit if all required inputs filled', async () => {
   // can submit
   await user.click(submitButton)
   expect(submitButton).toHaveTextContent('Registering...')
+})
+
+test('shows an inline error and allows retry when registration fails', async () => {
+  const user = userEvent.setup()
+  const onRegister = vi
+    .fn()
+    .mockRejectedValueOnce(new Error('Registration failed.'))
+    .mockResolvedValueOnce(undefined)
+  const { getAllByRole, getByLabelText, getByRole, queryByRole } = render(
+    <RegisterForm
+      docsToBeReviewed={DOCS_TO_BE_REVIEWED}
+      onRegister={onRegister}
+    />
+  )
+
+  for (const labelText of ['First name', 'Last name', 'Institution']) {
+    await user.click(getByLabelText(labelText))
+    await user.keyboard('Foo')
+  }
+  await user.selectOptions(getByLabelText('Role'), [
+    getByRole('option', { name: 'Physician' }),
+  ])
+  const allCheckboxes = getAllByRole('checkbox')
+  for (const [i, document] of DOCS_TO_BE_REVIEWED.entries())
+    if (document.required) await user.click(allCheckboxes[i])
+
+  const submitButton = getByRole('button')
+  await user.click(submitButton)
+
+  const alert = await waitFor(() => getByRole('alert'))
+  expect(alert).toHaveTextContent(
+    'Something went wrong: Registration failed. Please try again.'
+  )
+  expect(submitButton).toHaveTextContent('Register')
+  expect(submitButton).toBeEnabled()
+
+  await user.click(submitButton)
+  expect(onRegister).toHaveBeenCalledTimes(2)
+  await waitFor(() => expect(queryByRole('alert')).not.toBeInTheDocument())
 })
