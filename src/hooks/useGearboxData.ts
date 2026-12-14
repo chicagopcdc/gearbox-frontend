@@ -78,3 +78,5 @@ export default function useGearboxData(auth: ReturnType<typeof useAuth>) {
     importantQuestionsConfig,
   }
 }
+
+export type GearboxData = ReturnType<typeof useGearboxData>

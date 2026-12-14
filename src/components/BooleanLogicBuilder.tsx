@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { MatchingPageProps } from '../pages/MatchingPage'
+import type { GearboxData } from '../hooks/useGearboxData'
 import { Check, Edit } from 'react-feather'
 import ReactTooltip from 'react-tooltip'
 import { Criterion, PublishIssue, StudyVersion } from '../model'
@@ -17,7 +17,7 @@ export function BooleanLogicBuilder({
   setStudyVersions,
   criteriaNotInMatchForm,
 }: {
-  gearboxState: MatchingPageProps['state']
+  gearboxState: GearboxData['state']
   studyVersion: StudyVersion
   studyVersions: StudyVersion[]
   setStudyVersions: (svs: StudyVersion[]) => void

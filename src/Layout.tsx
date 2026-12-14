@@ -31,10 +31,8 @@ function Layout({
   const isHomePage = location.pathname === '/'
   const isLoginPage = location.pathname.toLowerCase() === '/login'
   const isLLSLandingPage = location.pathname.toLowerCase() === '/lls'
-  const isHomeLandingPage = isHomePage && !isAuthenticated
-  const isEnhancedUI = window.RUNTIME_CONFIG?.ENHANCED_UI === 'true'
   const mainClassName =
-    isHomeLandingPage || isLLSLandingPage || (isHomePage && isEnhancedUI)
+    isHomePage || isLLSLandingPage
       ? ''
       : 'flex-1 lg:w-screen-lg mx-4 lg:mx-auto my-12'
   const isHomeMatchingPage = isHomePage && isAuthenticated

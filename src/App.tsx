@@ -7,7 +7,6 @@ import {
 
 import Layout from './Layout'
 import AboutPage from './pages/AboutPage'
-import MatchingPage from './pages/MatchingPage'
 import EnhancedMatchingPage from './pages/EnhancedMatchingPage'
 import LandingPage from './pages/LandingPage'
 import LoginPage from './pages/LoginPage'
@@ -70,10 +69,8 @@ function App() {
                 <Navigate to="/register" replace />
               ) : auth.hasDocsToBeReviewed ? (
                 <Navigate to="/document-review" replace />
-              ) : window.RUNTIME_CONFIG?.ENHANCED_UI === 'true' ? (
-                <EnhancedMatchingPage {...gearboxData} />
               ) : (
-                <MatchingPage {...gearboxData} />
+                <EnhancedMatchingPage {...gearboxData} />
               )
             }
           />

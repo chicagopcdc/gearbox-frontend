@@ -31,22 +31,6 @@ container env vars of the same names are written into `runtime-config.js` by
   a URL on another domain would need CORS.
 - **Local development:** set them in `public/runtime-config.js`.
 
-### Enhanced matching UI (`REACT_APP_ENHANCED_UI`)
-
-The three-panel matching form with typeahead field search is toggled at
-runtime, not build time. Set the container env var `REACT_APP_ENHANCED_UI=true`
-and `dockerStart.sh` writes it into `runtime-config.js` as
-`window.RUNTIME_CONFIG.ENHANCED_UI`, which `App.tsx` and `Layout.tsx` read. Any
-value other than the string `true` (including unset) keeps the original form.
-Changing it only needs a container restart, not a rebuild, so one image can
-serve environments with different settings.
-
-- **Gen3 deployment:** add `"react_app_enhanced_ui": "true"` to the `global`
-  block of the manifest. `portal-deploy.yaml` in cloud-automation passes it to
-  the pod as `REACT_APP_ENHANCED_UI`.
-- **Local development (`npm start`):** `dockerStart.sh` is not used, so set
-  `ENHANCED_UI: 'true'` in `public/runtime-config.js` instead (don't commit it).
-
 ## Available Scripts
 
 The app is built with [Vite](https://vite.dev) (Node 22.12+ or 20.19+ required) and tested with [Vitest](https://vitest.dev).

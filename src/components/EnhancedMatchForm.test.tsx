@@ -2,7 +2,7 @@ import { render } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import type { MatchFormConfig, MatchFormValues } from '../model'
-import MatchForm from './MatchForm'
+import EnhancedMatchForm from './enhanced/EnhancedMatchForm'
 
 const CONFIG: MatchFormConfig = {
   groups: [
@@ -31,15 +31,24 @@ const CONFIG: MatchFormConfig = {
 
 function MatchFormWrapper() {
   const [matchInput, setMatchInput] = useState({} as MatchFormValues)
+  const [openCategoryId, setOpenCategoryId] = useState<number | null>(
+    CONFIG.groups[0]?.id ?? null
+  )
   return (
     <>
-      <MatchForm
+      <EnhancedMatchForm
         config={CONFIG}
         isFilterActive={false}
         matchInput={matchInput}
         setIsUpdating={() => /* noop */ null}
         updateMatchInput={setMatchInput}
         importantQuestionsConfig={{ groups: [] }}
+        onActiveCategoryChange={() => undefined}
+        openCategoryId={openCategoryId}
+        onOpenCategoryChange={setOpenCategoryId}
+        scrollRootRef={{ current: null }}
+        registerScrollTarget={() => () => undefined}
+        highlightedFieldId={null}
       />
     </>
   )

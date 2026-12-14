@@ -38,41 +38,6 @@ function appendLocationParams(
   params.set('unit', location.unit)
 }
 
-export function getMatchGroups(
-  values: MatchFormValues,
-  location?: MatchGroupLocationOptions
-): Promise<MatchGroups> {
-  const queryParams = encodeURIComponent(JSON.stringify(values))
-
-  let url = `${baseUrl}/get_match_groups?values=${queryParams}`
-
-  if (location) {
-    url += buildLocationUrl(location)
-  }
-
-  return fetchGearbox(url).then((res) => {
-    if (!res.ok) {
-      throw new Error('Failed to get match groups')
-    }
-
-    return res.json() as Promise<MatchGroups>
-  })
-}
-
-export function getMatchDetails(
-  values: MatchFormValues,
-  location?: MatchGroupLocationOptions
-): Promise<MatchDetails> {
-  const queryParams = encodeURIComponent(JSON.stringify(values))
-
-  let url = `${baseUrl}/get_match_details?values=${queryParams}`
-  if (location) {
-    url += buildLocationUrl(location)
-  }
-
-  return fetchGearbox(url).then((res) => res.json() as Promise<MatchDetails>)
-}
-
 export function getVersion(): Promise<string> {
   const url = `${baseUrl}/_version`
 

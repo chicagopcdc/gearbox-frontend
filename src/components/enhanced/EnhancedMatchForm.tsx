@@ -14,10 +14,21 @@ import {
   getDefaultValues,
   getIsFieldShowing,
 } from '../../utils'
-import type { MatchFormProps } from '../MatchForm'
-import type { MatchFormValues, MatchFormFieldConfig } from '../../model'
+import type {
+  MatchFormConfig,
+  MatchFormValues,
+  MatchFormFieldConfig,
+  ImportantQuestionConfig,
+} from '../../model'
 
-type EnhancedMatchFormProps = MatchFormProps & {
+type EnhancedMatchFormProps = {
+  config: MatchFormConfig
+  matchInput: MatchFormValues
+  isFilterActive: boolean
+  updateMatchInput(values: MatchFormValues): void
+  setIsUpdating: React.Dispatch<React.SetStateAction<boolean>>
+  importantQuestionsConfig: ImportantQuestionConfig
+  locationFilterSection?: React.ReactNode
   onActiveCategoryChange: (id: number | null) => void
   openCategoryId: number | null
   onOpenCategoryChange: (id: number | null) => void
