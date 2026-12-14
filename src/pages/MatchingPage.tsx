@@ -91,6 +91,9 @@ function MatchingPage({
     useState<Record<MatchGroupKey, number>>(INITIAL_MATCH_PAGES)
 
   const [allUserInput, setAllUserInput] = useState<UserInputUi[]>([])
+  const [savedAnswersStatus, setSavedAnswersStatus] = useState<
+    'sending' | 'success' | 'error'
+  >('sending')
   const [currentUserInput, setCurrentUserInput] = useState<UserInputUi>({
     values: {},
   })
@@ -116,29 +119,39 @@ function MatchingPage({
   } = useLocationFilter()
 
   useEffect(() => {
+    if (savedAnswersStatus !== 'sending') return
+
+    let ignore = false
     const fetchData = async () => {
       try {
         if (process.env.ENABLE_PHI) {
           const allUserInput = await getAllUserInput()
+          if (ignore) return
           setAllUserInput(allUserInput)
           setShowAllUserInput(true)
         } else {
           const latestUserInput = await getLatestUserInput()
+          if (ignore) return
           setCurrentUserInput(latestUserInput)
           setShowAllUserInput(false)
         }
-      } catch (e) {
-        console.error(e)
+        setSavedAnswersStatus('success')
+      } catch {
+        if (!ignore) setSavedAnswersStatus('error')
       }
     }
     fetchData()
-  }, [])
+    return () => {
+      ignore = true
+    }
+  }, [savedAnswersStatus])
 
   useEffect(() => {
     setMatchPages(INITIAL_MATCH_PAGES)
   }, [currentUserInput.values, locationParams])
 
   useEffect(() => {
+    if (savedAnswersStatus !== 'success') return
     let ignore = false
 
     const matchInput = currentUserInput.values
@@ -181,11 +194,12 @@ function MatchingPage({
     return () => {
       ignore = true
     }
-  }, [currentUserInput.values, locationParams, matchPages])
+  }, [currentUserInput.values, locationParams, matchPages, savedAnswersStatus])
 
   // Separate from the paginated getMatchInfo effect above (and deliberately not keyed on
   // matchPages) so that changing the list's page never triggers a refetch of the full groups.
   useEffect(() => {
+    if (savedAnswersStatus !== 'success') return
     let ignore = false
 
     const matchInput = currentUserInput.values
@@ -216,7 +230,7 @@ function MatchingPage({
     return () => {
       ignore = true
     }
-  }, [currentUserInput.values, locationParams])
+  }, [currentUserInput.values, locationParams, savedAnswersStatus])
 
   useEffect(() => {
     setMarkedFields(
@@ -266,9 +280,19 @@ function MatchingPage({
     setLocationFilter,
   ])
 
-  if (status === 'sending') return <div>Loading...</div>
   if (status === 'error') {
     return ErrorRetry({ retry: fetchAll })
+  }
+  if (savedAnswersStatus === 'error') {
+    return (
+      <>
+        <p role="alert">Could not load your saved answers.</p>
+        <ErrorRetry retry={() => setSavedAnswersStatus('sending')} />
+      </>
+    )
+  }
+  if (status === 'sending' || savedAnswersStatus === 'sending') {
+    return <div role="status">Loading...</div>
   }
 
   function updateMatchInput(newMatchedInput: MatchFormValues) {

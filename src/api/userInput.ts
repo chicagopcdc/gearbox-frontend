@@ -1,23 +1,36 @@
 import type { MatchFormValues, UserInputApi, UserInputUi } from '../model'
 import { fetchGearbox } from './utils'
 
-type LatestUserInputBody =
-  | UserInputApi // exists
-  | { detail: string } // does not exist
-
 type AllUserInputsBody = UserInputApi[] | { detail: string }
 
-export function getLatestUserInput(): Promise<UserInputUi> {
-  return fetchGearbox('/gearbox-middleware/user-input/latest')
-    .then((res) => res.json())
-    .then((data: LatestUserInputBody) => {
-      if ('results' in data) {
-        return userInputApiToUi(data)
-      }
+export async function getLatestUserInput(): Promise<UserInputUi> {
+  const res = await fetchGearbox('/gearbox-middleware/user-input/latest')
+  const data = await res.json()
 
-      console.error('Failed to fetch the latest saved user input:', data.detail)
-      return { values: {} as MatchFormValues, id: undefined }
+  if (
+    res.status === 404 &&
+    typeof data?.detail === 'string' &&
+    /^Saved input not found for user '.+'$/.test(data.detail)
+  ) {
+    return { values: {} }
+  }
+  const results: unknown = data?.results
+  if (
+    !res.ok ||
+    !Array.isArray(results) ||
+    results.some((result) => {
+      const id = result?.id
+      const numericId = typeof id === 'string' ? Number(id) : id
+      return (
+        !Number.isSafeInteger(numericId) ||
+        (typeof id === 'string' && String(numericId) !== id) ||
+        !('value' in result)
+      )
     })
+  ) {
+    throw new Error('Failed to load the latest saved answers.')
+  }
+  return userInputApiToUi(data)
 }
 
 export function postUserInput(
