@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { NavLink } from 'react-router-dom'
 import { Menu, X } from 'react-feather'
 import LinkButton from './LinkButton'
@@ -22,6 +22,41 @@ function Header({ isAuthenticated, isAdmin, username, onLogout }: HeaderProps) {
   const screenSize = useScreenSize()
   const [showUserAction, setShowUserAction] = useState(false)
   const [showMenu, setShowMenu] = useState(false)
+  const menuRef = useRef<HTMLElement>(null)
+  const userActionRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!showMenu && !showUserAction) return
+
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        setShowMenu(false)
+        setShowUserAction(false)
+      }
+    }
+
+    function handleMouseDown(e: MouseEvent) {
+      if (!(e.target instanceof Node)) return
+      if (showMenu && menuRef.current && !menuRef.current.contains(e.target)) {
+        setShowMenu(false)
+      }
+      if (
+        showUserAction &&
+        userActionRef.current &&
+        !userActionRef.current.contains(e.target)
+      ) {
+        setShowUserAction(false)
+      }
+    }
+
+    document.addEventListener('keydown', handleKeyDown)
+    document.addEventListener('mousedown', handleMouseDown)
+
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown)
+      document.removeEventListener('mousedown', handleMouseDown)
+    }
+  }, [showMenu, showUserAction])
 
   const navItems: NavItem[] = [{ name: 'ABOUT GEARBOx', path: '/about' }]
 
@@ -42,9 +77,11 @@ function Header({ isAuthenticated, isAdmin, username, onLogout }: HeaderProps) {
   return (
     <header className="flex justify-between border-b border-solid border-primary">
       {screenSize.smAndDown ? (
-        <nav style={{ minHeight: '40px' }}>
+        <nav ref={menuRef} style={{ minHeight: '40px' }}>
           <button
+            type="button"
             className="flex items-center absolute text-primary text-sm p-2"
+            aria-expanded={showMenu}
             onClick={toggleMenu}
           >
             {showMenu ? <X /> : <Menu />}
@@ -108,7 +145,7 @@ function Header({ isAuthenticated, isAdmin, username, onLogout }: HeaderProps) {
         </nav>
       )}
       {isAuthenticated ? (
-        <div className="flex justify-end">
+        <div ref={userActionRef} className="flex justify-end">
           <UserActionButton
             className="z-30 mx-4 mt-3"
             isActive={showUserAction}
