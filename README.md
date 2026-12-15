@@ -47,6 +47,18 @@ serve environments with different settings.
 - **Local development (`npm start`):** `dockerStart.sh` is not used, so set
   `ENHANCED_UI: 'true'` in `public/runtime-config.js` instead (don't commit it).
 
+### PHI saved inputs (`ENABLE_PHI`)
+
+Controls whether the matching page shows all saved patient inputs ("Select saved
+input") or only the latest one. Env values are strings, so only the string
+`true` enables it; `false`, empty or unset keep it disabled. It is read at
+runtime: the container env var `ENABLE_PHI` is written into `runtime-config.js`
+by `dockerStart.sh` (falling back to the build-time `ENABLE_PHI` in
+`.env.production`). Keep it in sync with `ENABLE_PHI` on the middleware.
+
+- **Gen3 deployment:** set `enable_phi` in the `global` block of the manifest.
+  `portal-deploy.yaml` in cloud-automation passes it to the pod.
+
 ## Available Scripts
 
 The app is built with [Vite](https://vite.dev) (Node 22.12+ or 20.19+ required) and tested with [Vitest](https://vitest.dev).

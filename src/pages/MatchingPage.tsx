@@ -36,6 +36,7 @@ import { UserInputModal } from '../components/UserInputModal'
 import { useLocationFilter } from '../hooks/useLocationFilter'
 import { LocationFilterSection } from '../components/LocationFilterSection'
 import { getPatientDisplayValuesByFieldName } from '../patientDisplayValues'
+import { isPhiEnabled } from '../phi'
 
 export type MatchingPageProps = ReturnType<typeof useGearboxData>
 
@@ -129,7 +130,7 @@ function MatchingPage({
 
     const fetchData = async () => {
       try {
-        if (import.meta.env.ENABLE_PHI) {
+        if (isPhiEnabled()) {
           const allUserInput = await getAllUserInput(config.fields)
           setAllUserInput(allUserInput)
           setShowAllUserInput(true)
