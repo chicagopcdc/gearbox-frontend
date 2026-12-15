@@ -117,15 +117,18 @@ function getScreenSize(width: number) {
 }
 
 export default function useScreenSize() {
-  const [screenSize, setScreenSize] = useState(getScreenSize(window.outerWidth))
-  function onResize() {
-    const newScreenSize = getScreenSize(window.outerWidth)
-    if (screenSize.current !== newScreenSize.current)
-      setScreenSize(newScreenSize)
-  }
+  const [screenSize, setScreenSize] = useState(() =>
+    getScreenSize(window.outerWidth)
+  )
+
   useEffect(() => {
+    function onResize() {
+      const next = getScreenSize(window.outerWidth)
+      setScreenSize((prev) => (prev.current !== next.current ? next : prev))
+    }
     window.addEventListener('resize', onResize)
     return () => window.removeEventListener('resize', onResize)
-  })
+  }, [])
+
   return screenSize
 }
