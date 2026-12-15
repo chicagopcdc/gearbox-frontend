@@ -3,5 +3,8 @@ interface Window {
     DEPLOY_PRODUCTION_DATA_URL?: string
     REFRESH_PRODUCTION_DATA_URL?: string
     ENHANCED_UI?: string
+    ENABLE_PHI?: string
+    GA_TRACKING_ID?: string
+    ACCESS_CODE?: string
   }
 }

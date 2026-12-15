@@ -21,6 +21,7 @@ import {
 } from '../api/userInput'
 import { useLocationFilter } from './useLocationFilter'
 import { getPatientDisplayValuesByFieldName } from '../patientDisplayValues'
+import { isPhiEnabled } from '../phi'
 
 const MATCH_PAGE_SIZE = 4
 
@@ -95,7 +96,7 @@ export function useMatchingSession({
 
     const fetchData = async () => {
       try {
-        if (import.meta.env.ENABLE_PHI) {
+        if (isPhiEnabled()) {
           const allUserInput = await getAllUserInput(config.fields)
           setAllUserInput(allUserInput)
           setShowAllUserInput(true)
