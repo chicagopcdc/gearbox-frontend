@@ -677,7 +677,9 @@ export function jsonGroupToShowIf(
       (c) =>
         c.properties.field &&
         c.properties.operator &&
-        c.properties.value.filter(Boolean).length
+        c.properties.value.some(
+          (v) => v !== undefined && v !== null && v !== ''
+        )
     )
     .map((c) => {
       const id = parseInt(c.properties.field as string)
