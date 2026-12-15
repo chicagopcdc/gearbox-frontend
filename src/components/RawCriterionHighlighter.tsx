@@ -42,8 +42,11 @@ const openCls = (hasE: boolean, hasP: boolean) => {
 }
 
 function buildHighlightedHtml(text: string, spans: HighlightSpan[]): string {
-  if (!text || !spans.length) {
-    return text
+  if (!text) {
+    return ''
+  }
+  if (!spans.length) {
+    return escapeHtml(text)
   }
   const len = text.length
   const starts = new Map<number, HighlightSpan[]>()
