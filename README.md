@@ -59,6 +59,22 @@ by `dockerStart.sh` (falling back to the build-time `ENABLE_PHI` in
 - **Gen3 deployment:** set `enable_phi` in the `global` block of the manifest.
   `portal-deploy.yaml` in cloud-automation passes it to the pod.
 
+### Google Analytics ID and registration access code
+
+`REACT_APP_GA_TRACKING_ID` and `REACT_APP_ACCESS_CODE` are also read at
+runtime: the container env vars of the same names are written into
+`runtime-config.js` (as `GA_TRACKING_ID` and `ACCESS_CODE`) by `dockerStart.sh`,
+and take precedence over the build-time values in `.env.production`. Empty or
+unset falls back to the build-time value. `REACT_APP_ACCESS_CODE` is a regular
+expression the access-code field must match; it is visible to every visitor, so
+it is not a secret. `REACT_APP_VERSION` is deliberately build-time only (set from
+`package.json` by the npm scripts).
+
+- **Gen3 deployment:** set `react_app_ga_tracking_id` and/or
+  `react_app_access_code` in the `global` block of the manifest;
+  `portal-deploy.yaml` / `portal-root-deploy.yaml` in cloud-automation pass them
+  to the pod.
+
 ## Available Scripts
 
 The app is built with [Vite](https://vite.dev) (Node 22.12+ or 20.19+ required) and tested with [Vitest](https://vitest.dev).
