@@ -21,12 +21,14 @@ export function UserActionButton({
 }: UserActionButtonProps) {
   return (
     <button
+      type="button"
       className={joinClassNames(
         'absolute bg-primary hover:bg-secondary text-white rounded-full h-10 w-10 flex items-center justify-center',
         isActive ? 'ring-4 ring-red-100' : '',
         className
       )}
       aria-label="User action"
+      aria-expanded={isActive}
       onClick={onClick}
     >
       <User />
