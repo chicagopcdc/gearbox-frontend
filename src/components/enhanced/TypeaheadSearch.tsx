@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import type { SearchableField } from './types'
 
 type TypeaheadSearchProps = {
@@ -10,19 +10,21 @@ function TypeaheadSearch({ fields, onSelectField }: TypeaheadSearchProps) {
   const [query, setQuery] = useState('')
   const [isOpen, setIsOpen] = useState(false)
   const [activeIndex, setActiveIndex] = useState(-1)
+  const listboxId = useId()
+  const getOptionId = (index: number) => `${listboxId}-option-${index}`
 
-  const filteredFields = query.trim()
+  const searchTerm = query.trim().toLowerCase()
+  const filteredFields = searchTerm
     ? fields
-        .filter((field) => {
-          const q = query.toLowerCase()
-          return (
-            field.name.toLowerCase().includes(q) ||
-            field.label.toLowerCase().includes(q) ||
-            field.groupName.toLowerCase().includes(q)
-          )
-        })
+        .filter(
+          (field) =>
+            field.name.toLowerCase().includes(searchTerm) ||
+            field.label.toLowerCase().includes(searchTerm) ||
+            field.groupName.toLowerCase().includes(searchTerm)
+        )
         .slice(0, 8)
     : []
+  const activeField = isOpen ? filteredFields[activeIndex] : undefined
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setQuery(e.target.value)
@@ -65,9 +67,9 @@ function TypeaheadSearch({ fields, onSelectField }: TypeaheadSearchProps) {
         )
         break
       case 'Enter':
-        e.preventDefault()
-        if (filteredFields.length > 0) {
-          handleSelect(filteredFields[activeIndex])
+        if (activeField) {
+          e.preventDefault()
+          handleSelect(activeField)
         }
         break
       case 'Escape':
@@ -89,9 +91,6 @@ function TypeaheadSearch({ fields, onSelectField }: TypeaheadSearchProps) {
     }
   }
 
-  const listboxId = 'typeahead-listbox'
-  const getOptionId = (index: number) => `option-${index}`
-
   return (
     <div className="relative" onBlur={handleBlur}>
       <input
@@ -103,9 +102,9 @@ function TypeaheadSearch({ fields, onSelectField }: TypeaheadSearchProps) {
         className="rounded-none border border-solid border-black p-1 w-full"
         role="combobox"
         aria-expanded={isOpen}
-        aria-controls={listboxId}
+        aria-controls={isOpen ? listboxId : undefined}
         aria-activedescendant={
-          activeIndex >= 0 ? getOptionId(activeIndex) : undefined
+          activeField ? getOptionId(activeIndex) : undefined
         }
         aria-autocomplete="list"
       />
