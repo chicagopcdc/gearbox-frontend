@@ -13,7 +13,7 @@ import {
   markRelevantMatchFields,
   serializeMatchValues,
 } from '../utils'
-import { getMatchInfo } from '../api/middleware'
+import { getMatchGroups, getMatchInfo } from '../api/middleware'
 import {
   getAllUserInput,
   getLatestUserInput,
@@ -57,6 +57,11 @@ export function useMatchingSession({
     unmatched: [],
     undetermined: [],
   })
+  const [allMatchGroups, setAllMatchGroups] = useState<MatchGroups>({
+    matched: [],
+    unmatched: [],
+    undetermined: [],
+  })
 
   const [allUnmatchedStudyIds, setAllUnmatchedStudyIds] = useState<number[]>([])
   const [matchCounts, setMatchCounts] =
@@ -73,6 +78,7 @@ export function useMatchingSession({
   const [showAllUserInput, setShowAllUserInput] = useState<boolean>(true)
   const hasFetchedUserInputRef = useRef(false)
   const [errorDetail, setErrorDetail] = useState<string | null>(null)
+  const [mapErrorDetail, setMapErrorDetail] = useState<string | null>(null)
   const [triedBrowserLocation, setTriedBrowserLocation] =
     useState<boolean>(false)
 
@@ -161,6 +167,39 @@ export function useMatchingSession({
       ignore = true
     }
   }, [currentUserInput.values, locationParams, matchPages])
+
+  useEffect(() => {
+    let ignore = false
+
+    const matchInput = currentUserInput.values
+
+    const locationForApi = locationParams
+      ? {
+          lat: locationParams.lat,
+          lon: locationParams.lon,
+          range: locationParams.range,
+          unit: locationParams.unit,
+        }
+      : undefined
+
+    getMatchGroups(matchInput, locationForApi)
+      .then((groups) => {
+        if (ignore) return
+
+        setAllMatchGroups(groups)
+        setMapErrorDetail(null)
+      })
+      .catch((e: Error) => {
+        if (ignore) return
+
+        console.error(e)
+        setMapErrorDetail(e.message)
+      })
+
+    return () => {
+      ignore = true
+    }
+  }, [currentUserInput.values, locationParams])
 
   useEffect(() => {
     setMarkedFields(
@@ -306,6 +345,8 @@ export function useMatchingSession({
     isFilterActive,
     matchDetails,
     matchGroups,
+    allMatchGroups,
+    mapErrorDetail,
     matchCounts,
     matchPages,
     pageSize: MATCH_PAGE_SIZE,
