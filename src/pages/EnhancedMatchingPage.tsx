@@ -63,6 +63,7 @@ function EnhancedMatchingPage({
   )
 
   const centerPanelRef = React.useRef<HTMLDivElement>(null)
+  const questionSearchRef = React.useRef<HTMLInputElement>(null)
 
   const formRef = React.useRef<EnhancedMatchFormHandle>(null)
 
@@ -371,6 +372,7 @@ function EnhancedMatchingPage({
 
       <div className="p-6 pb-96 space-y-6">
         <TypeaheadSearch
+          inputRef={questionSearchRef}
           fields={searchableFields}
           onSelectField={handleSelectField}
         />
@@ -385,6 +387,7 @@ function EnhancedMatchingPage({
           fields={session.markedFields}
           values={session.currentUserInput.values}
           onClearField={handleClearField}
+          focusAfterLastClear={questionSearchRef}
         />
 
         <EnhancedMatchForm

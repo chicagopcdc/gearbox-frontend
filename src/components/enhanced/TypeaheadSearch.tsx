@@ -2,11 +2,16 @@ import { useState } from 'react'
 import type { SearchableField } from './types'
 
 type TypeaheadSearchProps = {
+  inputRef?: React.RefObject<HTMLInputElement>
   fields: SearchableField[]
   onSelectField: (id: number) => void
 }
 
-function TypeaheadSearch({ fields, onSelectField }: TypeaheadSearchProps) {
+function TypeaheadSearch({
+  inputRef,
+  fields,
+  onSelectField,
+}: TypeaheadSearchProps) {
   const [query, setQuery] = useState('')
   const [isOpen, setIsOpen] = useState(false)
   const [activeIndex, setActiveIndex] = useState(-1)
@@ -95,6 +100,7 @@ function TypeaheadSearch({ fields, onSelectField }: TypeaheadSearchProps) {
   return (
     <div className="relative" onBlur={handleBlur}>
       <input
+        ref={inputRef}
         type="text"
         value={query}
         onChange={handleInputChange}
