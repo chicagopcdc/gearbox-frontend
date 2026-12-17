@@ -418,6 +418,8 @@ function EnhancedMatchingPage({
     <ResultsPanel
       matchDetails={session.matchDetails}
       matchGroups={session.matchGroups}
+      allMatchGroups={session.allMatchGroups}
+      mapErrorDetail={session.mapErrorDetail}
       studies={state.studies}
       matchCounts={session.matchCounts}
       pageSize={session.pageSize}

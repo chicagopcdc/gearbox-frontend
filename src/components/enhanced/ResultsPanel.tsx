@@ -18,6 +18,8 @@ type MatchGroupKey = keyof MatchGroups
 type ResultsPanelProps = {
   matchDetails: MatchDetails
   matchGroups: MatchGroups
+  allMatchGroups: MatchGroups
+  mapErrorDetail: string | null
   studies: Study[]
   matchCounts: MatchGroupCounts
   pageSize: number
@@ -31,6 +33,8 @@ type ResultsPanelProps = {
 function ResultsPanel({
   matchDetails,
   matchGroups,
+  allMatchGroups,
+  mapErrorDetail,
   studies,
   matchCounts,
   pageSize,
@@ -209,9 +213,14 @@ function ResultsPanel({
       </div>
 
       <div className="p-6">
-        <div className="mb-3 flex justify-end">
+        <div className="mb-3 flex items-center justify-between gap-3">
+          {mapErrorDetail && (
+            <p role="alert" aria-live="polite" className="text-sm text-red-800">
+              {mapErrorDetail}
+            </p>
+          )}
           <button
-            className="flex items-center gap-2 rounded border border-primary px-3 py-2 font-bold text-primary hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-primary"
+            className="ml-auto flex items-center gap-2 rounded border border-primary px-3 py-2 font-bold text-primary hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-primary"
             onClick={openMap}
             type="button"
           >
@@ -223,7 +232,7 @@ function ResultsPanel({
         {showMap && (
           <TrialMapModal
             closeModal={closeMap}
-            matchGroups={matchGroups}
+            matchGroups={allMatchGroups}
             studies={studies}
           />
         )}
