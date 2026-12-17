@@ -1,6 +1,18 @@
-import { NavLink, Navigate, Outlet } from 'react-router-dom'
+import { NavLink, Navigate, Outlet, useLocation } from 'react-router-dom'
+import ErrorBoundary from '../components/ErrorBoundary'
+
+function AdminUnavailable() {
+  return (
+    <div role="alert" className="p-4">
+      <p className="font-bold">This admin tool could not be displayed.</p>
+      <p>The admin service may be unavailable. Reload the page to try again.</p>
+    </div>
+  )
+}
 
 export function AdminPage({ isAdmin }: { isAdmin: boolean }) {
+  const location = useLocation()
+
   if (!isAdmin) {
     return <Navigate to="/" replace />
   }
@@ -61,7 +73,11 @@ export function AdminPage({ isAdmin }: { isAdmin: boolean }) {
       </nav>
 
       <main>
-        <Outlet />
+        {/* A failing admin tool must not take the whole app down. The key resets
+            the boundary when navigating to another admin tool. */}
+        <ErrorBoundary key={location.pathname} fallback={<AdminUnavailable />}>
+          <Outlet />
+        </ErrorBoundary>
       </main>
     </>
   )

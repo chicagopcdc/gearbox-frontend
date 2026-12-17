@@ -31,6 +31,25 @@ container env vars of the same names are written into `runtime-config.js` by
   a URL on another domain would need CORS.
 - **Local development:** set them in `public/runtime-config.js`.
 
+### Admin tools (`ENABLE_ADMIN_TOOLS`)
+
+The admin tools (the "Admin" menu entry and the `/admin` pages) use the
+gearbox-matching service (`/gearbox/*`), which is not deployed in every
+environment. They are on by default; set the container env var
+`ENABLE_ADMIN_TOOLS=false` where that service is not deployed. The menu entry
+is then hidden and `/admin` redirects to the home page. Only the string
+`false` (any case) turns them off; unset or empty keeps them on. It is a
+runtime setting written into `runtime-config.js` by `dockerStart.sh` (read in
+`src/adminTools.ts`), so a container restart is enough.
+
+Independently of the setting, a failure while rendering an admin tool shows an
+"could not be displayed" message inside the admin page instead of blanking
+the whole app. The matching form itself only uses `gearbox-middleware`.
+
+- **Gen3 deployment:** set `enable_admin_tools` in the `global` block of the
+  manifest (cloud-automation), or `global.enableAdminTools` (gen3-helm).
+- **Local development:** set it in `public/runtime-config.js`.
+
 ### Enhanced matching UI (`REACT_APP_ENHANCED_UI`)
 
 The three-panel matching form with typeahead field search is toggled at

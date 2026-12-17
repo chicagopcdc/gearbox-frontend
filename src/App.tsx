@@ -21,6 +21,7 @@ import { AdminPage } from './pages/AdminPage'
 import { InputFormBuilderPage } from './pages/InputFormBuilderPage'
 import { CriteriaAnnotationVerificationPage } from './pages/CriteriaAnnotationVerificationPage'
 import { CriteriaValueAssignmentPage } from './pages/CriteriaValueAssignmentPage'
+import { areAdminToolsEnabled } from './adminTools'
 
 function getBasename(): string {
   let basename = import.meta.env.BASE_URL.replace(/\/$/, '')
@@ -37,7 +38,13 @@ function App() {
   const auth = useAuth()
   const gearboxData = useGearboxData(auth)
   const gearboxDataManager = auth.user?.authz['/services/gearbox/data-manager']
-  const isAdmin = !!gearboxDataManager && !!gearboxDataManager.length
+  // The admin tools need the gearbox-matching service, which is not deployed
+  // everywhere. When switched off, the menu entry is hidden and /admin
+  // redirects home (see AdminPage).
+  const isAdmin =
+    areAdminToolsEnabled() &&
+    !!gearboxDataManager &&
+    !!gearboxDataManager.length
   const gearboxDataAdmin = auth.user?.authz['/services/gearbox/data-admin']
   const isSuperAdmin = !!gearboxDataAdmin && !!gearboxDataAdmin.length
   const userId = auth.user?.sub ?? ''
