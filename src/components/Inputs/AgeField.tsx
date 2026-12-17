@@ -44,12 +44,11 @@ function AgeInput({ name, value, which, onChange, ...attrs }: AgeInputProps) {
   const inputClassName = 'rounded-none border border-solid border-black p-1'
   const unitClassName = isPlural ? 'pl-2 pr-3' : 'pl-2 pr-4'
   return (
-    <div className="inline-block mb-1">
+    <label className="inline-block mb-1">
       <input
         {...attrs}
         className={inputClassName}
         value={value}
-        id={which}
         name={name}
         type="number"
         min={0}
@@ -59,7 +58,7 @@ function AgeInput({ name, value, which, onChange, ...attrs }: AgeInputProps) {
       <span className={unitClassName}>
         {isPlural ? `${which}s` : `${which} `}
       </span>
-    </div>
+    </label>
   )
 }
 
@@ -84,12 +83,8 @@ function AgeField({
   }
 
   return (
-    <>
-      {label && (
-        <label className="mb-1" htmlFor={name}>
-          {label}
-        </label>
-      )}
+    <fieldset className="min-w-0">
+      {label && <legend className="mb-1">{label}</legend>}
       <div className="flex flex-wrap justify-between items-center">
         <AgeInput
           {...attrs}
@@ -109,7 +104,7 @@ function AgeField({
             : `Total ?? month`}
         </div>
       </div>
-    </>
+    </fieldset>
   )
 }
 
