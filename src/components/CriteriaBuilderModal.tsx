@@ -6,7 +6,7 @@ import {
   Query,
   Utils as QbUtils,
 } from '@react-awesome-query-builder/ui'
-import React, { Dispatch, SetStateAction, useEffect, useRef } from 'react'
+import React, { useState } from 'react'
 import { Criterion, MatchFormConfig, StudyAlgorithmEngine } from '../model'
 import { queryBuilderValueToAlgorithm } from '../utils'
 import {
@@ -22,15 +22,16 @@ export function CriteriaBuilderModal({
   criteriaNotInMatchForm,
   studyVersionId,
   closeModal,
-  setUpdated,
+  onSaveSuccess,
 }: {
   matchForm: MatchFormConfig
   criteriaNotInMatchForm: Criterion[]
   studyVersionId: number
   closeModal: () => void
-  setUpdated: Dispatch<SetStateAction<boolean>>
+  onSaveSuccess: () => void
 }) {
-  const timerIdRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const [isSaving, setIsSaving] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
   const [
     studyVersion,
     queryBuilderState,
@@ -48,43 +49,43 @@ export function CriteriaBuilderModal({
   )
 
   const saveCriteria = () => {
-    if (studyVersion) {
-      const studyAlgorithm = queryBuilderValueToAlgorithm(
-        QbUtils.getTree(queryBuilderState.tree) as JsonGroup
-      )
-      const studyAlgorithmId = studyVersion.study_algorithm_engine_id || 0
-      const eligibilityCriteriaId = studyVersion.eligibility_criteria_id
-      const studyAlgorithmEngine: StudyAlgorithmEngine = {
-        id: studyAlgorithmId,
-        study_version_id: studyVersion.id,
-        algorithm_logic: studyAlgorithm,
-      }
-      const saveResponse = studyAlgorithmId
-        ? updateStudyAlgorithm(studyAlgorithmEngine, eligibilityCriteriaId)
-        : createStudyAlgorithm(
-            studyAlgorithmEngine,
-            eligibilityCriteriaId,
-            studyVersionId
-          )
+    if (!studyVersion || isSaving) return
 
-      saveResponse
-        .then(() => {
-          closeModal()
-          setUpdated(true)
-          timerIdRef.current = setTimeout(() => setUpdated(false), 3000)
-        })
-        .catch(console.error)
+    setIsSaving(true)
+    setSaveError(null)
+
+    const studyAlgorithm = queryBuilderValueToAlgorithm(
+      QbUtils.getTree(queryBuilderState.tree) as JsonGroup
+    )
+    const studyAlgorithmId = studyVersion.study_algorithm_engine_id || 0
+    const eligibilityCriteriaId = studyVersion.eligibility_criteria_id
+    const studyAlgorithmEngine: StudyAlgorithmEngine = {
+      id: studyAlgorithmId,
+      study_version_id: studyVersion.id,
+      algorithm_logic: studyAlgorithm,
     }
+    const saveResponse = studyAlgorithmId
+      ? updateStudyAlgorithm(studyAlgorithmEngine, eligibilityCriteriaId)
+      : createStudyAlgorithm(
+          studyAlgorithmEngine,
+          eligibilityCriteriaId,
+          studyVersionId
+        )
+
+    saveResponse
+      .then(() => {
+        closeModal()
+        onSaveSuccess()
+      })
+      .catch((err) => {
+        console.error(err)
+        setSaveError('Failed to save eligibility criteria. Please try again.')
+      })
+      .finally(() => {
+        setIsSaving(false)
+      })
   }
 
-  useEffect(
-    () => () => {
-      if (timerIdRef.current) {
-        clearTimeout(timerIdRef.current)
-      }
-    },
-    []
-  )
   return (
     <div
       id="match-info-modal"
@@ -114,7 +115,12 @@ export function CriteriaBuilderModal({
               )}
             </h3>
             <div className="min-w-max">
-              <Button onClick={saveCriteria}>Save</Button>
+              <Button
+                onClick={saveCriteria}
+                disabled={isSaving || !studyVersion}
+              >
+                {isSaving ? 'Saving…' : 'Save'}
+              </Button>
               <button
                 className="ml-4 hover:text-red-700"
                 onClick={closeModal}
@@ -124,6 +130,14 @@ export function CriteriaBuilderModal({
               </button>
             </div>
           </div>
+          {saveError && (
+            <div
+              role="alert"
+              className="mb-4 rounded border border-red-300 bg-red-50 px-4 py-2 text-red-700"
+            >
+              {saveError}
+            </div>
+          )}
           {loadingStatus === 'not started' || loadingStatus === 'sending' ? (
             <div>Loading...</div>
           ) : loadingStatus === 'error' ? (
