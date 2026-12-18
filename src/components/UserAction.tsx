@@ -48,7 +48,23 @@ export function UserActionCard({
   const [middlewareVersion, setMiddlewareVersion] = useState<string>('')
 
   useEffect(() => {
-    getVersion().then(setMiddlewareVersion)
+    let isMounted = true
+
+    getVersion()
+      .then((version) => {
+        if (isMounted) {
+          setMiddlewareVersion(version)
+        }
+      })
+      .catch(() => {
+        if (isMounted) {
+          setMiddlewareVersion('Unavailable')
+        }
+      })
+
+    return () => {
+      isMounted = false
+    }
   }, [])
 
   return (
