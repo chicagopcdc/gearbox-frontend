@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { MatchingPageProps } from '../pages/MatchingPage'
 import { Check, Edit } from 'react-feather'
 import ReactTooltip from 'react-tooltip'
@@ -32,6 +32,24 @@ export function BooleanLogicBuilder({
     useModal()
 
   const [updated, setUpdated] = useState(false)
+  const updatedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(
+    () => () => {
+      if (updatedTimerRef.current) {
+        clearTimeout(updatedTimerRef.current)
+      }
+    },
+    []
+  )
+
+  const handleCriteriaSaved = () => {
+    setUpdated(true)
+    if (updatedTimerRef.current) {
+      clearTimeout(updatedTimerRef.current)
+    }
+    updatedTimerRef.current = setTimeout(() => setUpdated(false), 3000)
+  }
 
   const [publishErrors, setPublishErrors] = useState<PublishIssue[]>([])
   const [publishWarnings, setPublishWarnings] = useState<PublishIssue[]>([])
@@ -174,7 +192,7 @@ export function BooleanLogicBuilder({
           criteriaNotInMatchForm={criteriaNotInMatchForm}
           studyVersionId={studyVersion.id}
           closeModal={closeCriteriaModal}
-          setUpdated={setUpdated}
+          onSaveSuccess={handleCriteriaSaved}
         />
       ) : (
         <ReactTooltip
