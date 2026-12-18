@@ -32,7 +32,7 @@ test('confirms and deploys staged trials to production', async () => {
   await waitFor(() => expect(deployMock).toHaveBeenCalledTimes(1))
   expect(
     await screen.findByText(
-      'Staged trials were deployed and production data was refreshed.'
+      'Staged trials were deployed to production. The production site picks up the changes within a few minutes.'
     )
   ).toBeInTheDocument()
 })

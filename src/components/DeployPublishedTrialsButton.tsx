@@ -57,7 +57,8 @@ export function DeployPublishedTrialsButton({
       )}
       {status === 'success' && (
         <p className="mt-3 text-sm text-green-700" role="status">
-          Staged trials were deployed and production data was refreshed.
+          Staged trials were deployed to production. The production site picks
+          up the changes within a few minutes.
         </p>
       )}
       {status === 'error' && (

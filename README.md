@@ -15,21 +15,23 @@ Address autocomplete is served by `gearbox-middleware` at
 browser never receives the Geoapify API key, so no key is needed here for local
 development or in production. The key is configured on the middleware instead.
 
-### Production deployment endpoints (`DEPLOY_PRODUCTION_DATA_URL`, `REFRESH_PRODUCTION_DATA_URL`)
+### Production deployment endpoint (`DEPLOY_PRODUCTION_DATA_URL`)
 
-The admin "deploy staged trials to production" action POSTs to these two
-endpoints in order: deploy first, then refresh. They are runtime settings: the
-container env vars of the same names are written into `runtime-config.js` by
-`dockerStart.sh` and read from `window.RUNTIME_CONFIG` in
-`src/api/productionDeployment.ts`. If either is empty, the action fails with
-"Production deployment endpoints are not configured."
+The admin "deploy staged trials to production" action POSTs to this one
+endpoint (the matching service's `/gearbox/deploy-prod-data`), which copies the
+staged data files to the production bucket. There is no separate refresh call:
+the production middleware polls the bucket and reloads by itself, typically
+within a few minutes. This is a runtime setting: the container env var of the
+same name is written into `runtime-config.js` by `dockerStart.sh` and read from
+`window.RUNTIME_CONFIG` in `src/api/productionDeployment.ts`. If it is empty,
+the action fails with "Production deployment endpoint is not configured."
 
-- **Gen3 deployment:** set `deploy_production_data_url` and
-  `refresh_production_data_url` in the `global` block of the manifest.
-  `portal-deploy.yaml` in cloud-automation passes them to the pod. Use paths
-  reachable from the portal's origin (e.g. relative paths through the gateway);
-  a URL on another domain would need CORS.
-- **Local development:** set them in `public/runtime-config.js`.
+- **Gen3 deployment:** set `deploy_production_data_url` in the `global` block
+  of the manifest (e.g. `/gearbox/deploy-prod-data`). `portal-deploy.yaml` in
+  cloud-automation passes it to the pod. Use a path reachable from the portal's
+  origin (e.g. a relative path through the gateway); a URL on another domain
+  would need CORS.
+- **Local development:** set it in `public/runtime-config.js`.
 
 ### Admin tools (`ENABLE_ADMIN_TOOLS`)
 
