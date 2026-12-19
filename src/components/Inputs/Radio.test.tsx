@@ -39,6 +39,26 @@ test('renders with group label', () => {
     expect(radioButton).toStrictEqual(getByLabelText(OPTIONS[i].label))
 })
 
+test('disabled options are skipped by Tab and cannot be selected', async () => {
+  const user = userEvent.setup()
+  const { getAllByRole, getByRole } = render(
+    <>
+      <Radio disabled name={NAME} options={OPTIONS} />
+      <button type="button">Continue</button>
+    </>
+  )
+  const options = getAllByRole('radio')
+
+  await user.tab()
+  expect(getByRole('button', { name: 'Continue' })).toHaveFocus()
+
+  for (const option of options) {
+    expect(option).toBeDisabled()
+    await user.click(option)
+    expect(option).not.toBeChecked()
+  }
+})
+
 test('updates on click (uncontrolled)', async () => {
   const user = userEvent.setup()
   const { container, getByLabelText } = render(
