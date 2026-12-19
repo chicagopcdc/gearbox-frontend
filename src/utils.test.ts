@@ -22,6 +22,7 @@ import {
   getQueryBuilderValue,
   getShowIfDetails,
   getUniqueCritIdsInAlgorithm,
+  jsonGroupToShowIf,
   markRelevantMatchFields,
   queryBuilderValueToAlgorithm,
 } from './utils'
@@ -1319,5 +1320,43 @@ describe('escapeHtml', () => {
     const expected =
       '5 &lt; 6 &amp; 7 &gt; 3 — &quot;quote&quot; and &#39;single&#39; ©'
     expect(escapeHtml(s)).toBe(expected)
+  })
+})
+
+describe('jsonGroupToShowIf', () => {
+  const numberField: MatchFormFieldConfig = {
+    id: 5,
+    groupId: 0,
+    type: 'number',
+    name: 'prior_therapies',
+  }
+  const group = (value: unknown): JsonGroup =>
+    ({
+      id: 'g',
+      type: 'group',
+      properties: { conjunction: 'AND' },
+      children1: [
+        {
+          id: 'r',
+          type: 'rule',
+          properties: {
+            field: '5',
+            operator: 'equal',
+            value: [value],
+            valueSrc: ['value'],
+            valueType: ['number'],
+          },
+        },
+      ],
+    } as unknown as JsonGroup)
+
+  test('keeps a rule whose value is 0', () => {
+    expect(jsonGroupToShowIf(group(0), [numberField])?.criteria).toEqual([
+      expect.objectContaining({ id: 5, operator: 'eq', value: '0' }),
+    ])
+  })
+
+  test('drops a rule with no value', () => {
+    expect(jsonGroupToShowIf(group(undefined), [numberField])).toBeUndefined()
   })
 })
