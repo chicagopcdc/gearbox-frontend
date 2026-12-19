@@ -391,6 +391,8 @@ function EnhancedMatchingPage({
           ref={formRef}
           config={{ groups: config.groups, fields: session.markedFields }}
           matchInput={session.currentUserInput.values}
+          inputSelectionVersion={session.inputSelectionVersion}
+          hasInputSaveError={session.hasInputSaveError}
           isFilterActive={session.isFilterActive}
           updateMatchInput={session.updateMatchInput}
           setIsUpdating={session.setIsUpdating}
