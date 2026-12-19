@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { MatchingPageProps } from '../pages/MatchingPage'
 import {
   MatchDetails,
@@ -27,6 +27,11 @@ const MATCH_PAGE_SIZE = 4
 
 type MatchGroupKey = keyof MatchGroups
 
+type PendingInputSave = {
+  savedInput: UserInputUi
+  latestValues: MatchFormValues
+}
+
 const INITIAL_MATCH_PAGES: Record<MatchGroupKey, number> = {
   matched: 1,
   unmatched: 1,
@@ -39,11 +44,7 @@ const INITIAL_MATCH_COUNTS: MatchGroupCounts = {
   undetermined: 0,
 }
 
-export function useMatchingSession({
-  action,
-  state,
-  status,
-}: MatchingPageProps) {
+export function useMatchingSession({ action, state }: MatchingPageProps) {
   const { fetchAll } = action
   const { conditions, config, criteria, studies } = state
 
@@ -69,6 +70,19 @@ export function useMatchingSession({
   const [currentUserInput, setCurrentUserInput] = useState<UserInputUi>({
     values: {},
   })
+  const pendingInputSaves = useRef(
+    new Map<number | undefined, PendingInputSave>()
+  )
+  const selectionRequest = useRef(0)
+  const [inputSelectionVersion, setInputSelectionVersion] = useState(0)
+  const selectInput = useCallback((input: UserInputUi) => {
+    setCurrentUserInput(input)
+    setInputSelectionVersion(++selectionRequest.current)
+  }, [])
+  const [saveError, setSaveError] = useState<{
+    inputId: number | undefined
+    message: string
+  } | null>(null)
   const [markedFields, setMarkedFields] = useState<MatchFormFieldConfig[]>([])
   const [showAllUserInput, setShowAllUserInput] = useState<boolean>(true)
   const hasFetchedUserInputRef = useRef(false)
@@ -102,7 +116,7 @@ export function useMatchingSession({
           setShowAllUserInput(true)
         } else {
           const latestUserInput = await getLatestUserInput(config.fields)
-          setCurrentUserInput(latestUserInput)
+          selectInput(latestUserInput)
           setShowAllUserInput(false)
         }
       } catch (e) {
@@ -111,7 +125,7 @@ export function useMatchingSession({
     }
 
     fetchData()
-  }, [config.fields])
+  }, [config.fields, selectInput])
 
   useEffect(() => {
     setMatchPages(INITIAL_MATCH_PAGES)
@@ -211,33 +225,79 @@ export function useMatchingSession({
   ])
 
   function updateMatchInput(newMatchedInput: MatchFormValues) {
+    const inputId = currentUserInput.id
+    const pending = pendingInputSaves.current.get(inputId)
+    const previousValues = pending?.latestValues ?? currentUserInput.values
     if (
-      serializeMatchValues(newMatchedInput) !==
-      serializeMatchValues(currentUserInput.values)
+      serializeMatchValues(newMatchedInput) ===
+      serializeMatchValues(previousValues)
     ) {
-      postUserInput(
-        newMatchedInput,
-        config.fields,
-        currentUserInput.id,
-        currentUserInput.name
-      )
-        .then((res) => {
-          setCurrentUserInput(res)
-          setErrorDetail(null)
+      if (!pending) {
+        setSaveError((error) => (error?.inputId === inputId ? null : error))
+      }
+      return
+    }
+
+    if (pending) {
+      pending.latestValues = newMatchedInput
+      return
+    }
+
+    const save: PendingInputSave = {
+      savedInput: currentUserInput,
+      latestValues: newMatchedInput,
+    }
+    pendingInputSaves.current.set(inputId, save)
+
+    const saveLatestInput = async () => {
+      // Each request writes the complete answer set. Wait for it to finish
+      // before sending the newest queued values for the same input.
+      let attemptedValues: MatchFormValues
+      do {
+        attemptedValues = save.latestValues
+        try {
+          const res = await postUserInput(
+            attemptedValues,
+            config.fields,
+            save.savedInput.id,
+            save.savedInput.name
+          )
+          save.savedInput = res
           if (showAllUserInput) {
-            setAllUserInput(
-              allUserInput.map((u) => {
-                if (u.id === res.id) {
-                  return res
-                } else {
-                  return u
-                }
-              })
+            setAllUserInput((inputs) =>
+              inputs.map((input) => (input.id === res.id ? res : input))
             )
           }
-        })
-        .catch((e: Error) => setErrorDetail(e.message))
+          setSaveError((error) =>
+            error?.inputId === inputId || error?.inputId === res.id
+              ? null
+              : error
+          )
+        } catch (error) {
+          if (attemptedValues === save.latestValues) {
+            const message =
+              error instanceof Error
+                ? error.message
+                : 'Failed to save your answers.'
+            setSaveError({
+              inputId: save.savedInput.id,
+              message: save.savedInput.name
+                ? `${save.savedInput.name}: ${message}`
+                : message,
+            })
+          }
+        }
+      } while (attemptedValues !== save.latestValues)
+
+      pendingInputSaves.current.delete(inputId)
+      // A save for a previous profile still updates the saved list, but
+      // cannot change which profile is currently being matched.
+      setCurrentUserInput((input) =>
+        input.id === inputId ? save.savedInput : input
+      )
     }
+
+    void saveLatestInput()
   }
 
   const patientValuesByFieldName = getPatientDisplayValuesByFieldName(
@@ -246,12 +306,20 @@ export function useMatchingSession({
   )
 
   function createMatchInput(name?: string) {
-    postUserInput({}, config.fields, undefined, name).then((res) => {
-      setCurrentUserInput(res)
-      if (showAllUserInput) {
-        setAllUserInput([...allUserInput, res])
-      }
-    })
+    const request = ++selectionRequest.current
+    postUserInput({}, config.fields, undefined, name)
+      .then((res) => {
+        if (selectionRequest.current === request) {
+          selectInput(res)
+        }
+        if (showAllUserInput) {
+          setAllUserInput((inputs) => [...inputs, res])
+        }
+        setSaveError((error) => (error?.inputId === undefined ? null : error))
+      })
+      .catch((e: Error) =>
+        setSaveError({ inputId: undefined, message: e.message })
+      )
   }
 
   function handleReset() {
@@ -268,7 +336,7 @@ export function useMatchingSession({
       (userInput) => userInput.id === +e.target.value
     )
     if (currentUserInput) {
-      setCurrentUserInput(currentUserInput)
+      selectInput(currentUserInput)
     }
   }
 
@@ -312,9 +380,12 @@ export function useMatchingSession({
     allUnmatchedStudyIds,
     allUserInput,
     currentUserInput,
+    inputSelectionVersion,
+    hasInputSaveError:
+      saveError !== null && saveError.inputId === currentUserInput.id,
     markedFields,
     showAllUserInput,
-    errorDetail,
+    errorDetail: saveError?.message ?? errorDetail,
     locationFilter,
     setLocationFilter,
     locationParams,

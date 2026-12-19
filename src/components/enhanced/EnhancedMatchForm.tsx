@@ -18,6 +18,8 @@ import type { MatchFormProps } from '../MatchForm'
 import type { MatchFormValues, MatchFormFieldConfig } from '../../model'
 
 type EnhancedMatchFormProps = MatchFormProps & {
+  inputSelectionVersion?: number
+  hasInputSaveError?: boolean
   onActiveCategoryChange: (id: number | null) => void
   openCategoryId: number | null
   onOpenCategoryChange: (id: number | null) => void
@@ -36,6 +38,8 @@ function EnhancedMatchForm(
   {
     config,
     matchInput,
+    inputSelectionVersion = 0,
+    hasInputSaveError = false,
     isFilterActive,
     updateMatchInput,
     setIsUpdating,
@@ -51,7 +55,24 @@ function EnhancedMatchForm(
   ref: React.ForwardedRef<EnhancedMatchFormHandle>
 ) {
   const [values, setValues] = useState(getDefaultValues(config))
-  useEffect(() => setValues({ ...matchInput }), [matchInput])
+  const selectionVersionRef = useRef(inputSelectionVersion)
+  const hasUnsubmittedChanges = useRef(false)
+  useEffect(() => {
+    const selectionChanged =
+      selectionVersionRef.current !== inputSelectionVersion
+    selectionVersionRef.current = inputSelectionVersion
+
+    // A save may complete while a newer edit is still being debounced, or
+    // the latest save may have failed. Keep that draft unless the user
+    // explicitly chooses another saved input.
+    if (
+      selectionChanged ||
+      (!hasUnsubmittedChanges.current && !hasInputSaveError)
+    ) {
+      hasUnsubmittedChanges.current = false
+      setValues({ ...matchInput })
+    }
+  }, [matchInput, inputSelectionVersion, hasInputSaveError])
 
   const formEl = useRef<HTMLFormElement>(null)
   const timeoutRef = useRef<NodeJS.Timeout | undefined>()
@@ -78,6 +99,7 @@ function EnhancedMatchForm(
 
       replaceValues(nextValues) {
         cancelPendingUpdate()
+        hasUnsubmittedChanges.current = false
         setValues({ ...nextValues })
       },
     }),
@@ -126,6 +148,7 @@ function EnhancedMatchForm(
       }
 
       setValues(newValues)
+      hasUnsubmittedChanges.current = true
 
       cancelPendingUpdate()
 
@@ -133,6 +156,7 @@ function EnhancedMatchForm(
         setIsUpdating(true)
         timeoutRef.current = setTimeout(() => {
           timeoutRef.current = undefined
+          hasUnsubmittedChanges.current = false
           updateMatchInput(clearShowIfField(config, newValues))
           setIsUpdating(false)
         }, 1000)
