@@ -100,3 +100,31 @@ test('updates on click (controlled)', async () => {
       else expect(option.selected).toBe(false)
   }
 })
+
+test('preserves digit-prefixed and non-numeric string values while parsing valid numbers', async () => {
+  const user = userEvent.setup()
+  const receivedValues: unknown[] = []
+  const mixedOptions = [
+    { value: 0, label: 'zero' },
+    { value: 2.5, label: 'two point five' },
+    { value: '1A', label: '1A' },
+    { value: '10mg', label: '10mg' },
+    { value: '', label: 'empty' },
+    { value: 'Infinity', label: 'infinity' },
+  ]
+
+  const { container, getByRole } = render(
+    <Select
+      name={NAME}
+      options={mixedOptions}
+      onChange={(e) => receivedValues.push(e.target.value)}
+    />
+  )
+
+  const select = container.querySelector(SELECTOR) as HTMLSelectElement
+  for (const { label } of mixedOptions) {
+    await user.selectOptions(select, [getByRole('option', { name: label })])
+  }
+
+  expect(receivedValues).toStrictEqual([0, 2.5, '1A', '10mg', '', 'Infinity'])
+})
