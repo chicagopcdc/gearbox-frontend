@@ -60,12 +60,13 @@ function Select({
         {...selectAttrs}
         onChange={(e) => {
           if (onChange) {
-            const valueAsFloat = Number.parseFloat(e.target.value)
-            const isValueNaN = Number.isNaN(valueAsFloat)
+            const valueAsNumber = Number(e.target.value)
+            const isValidNumber =
+              e.target.value.trim() !== '' && Number.isFinite(valueAsNumber)
             onChange({
               target: {
                 name,
-                value: isValueNaN ? e.target.value : valueAsFloat,
+                value: isValidNumber ? valueAsNumber : e.target.value,
                 options: e.target.options,
                 selectedIndex: e.target.selectedIndex,
               },
