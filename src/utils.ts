@@ -258,7 +258,7 @@ export const markRelevantMatchFields = ({
 
   const relevantFieldIdSet: Set<number> = new Set()
   for (const { id, fieldId } of criteria)
-    if (relevantCritIdSet.has(id) || values[fieldId] !== undefined)
+    if (relevantCritIdSet.has(id) || isMatchFormValueFilled(values[fieldId]))
       relevantFieldIdSet.add(fieldId)
 
   const markedFields: MatchFormFieldConfig[] = []
