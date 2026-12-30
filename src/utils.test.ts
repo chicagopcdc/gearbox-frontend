@@ -626,6 +626,14 @@ describe('markRelevantMatchFields', () => {
     expect(markedFields).toEqual(expected)
   })
 
+  test('does not treat an empty picklist or blank value as answered', () => {
+    const markedFields = testHelper({ 3: [] }, [])
+    expect(markedFields.find((field) => field.id === 3)?.relevant).toBe(false)
+    expect(
+      testHelper({ 3: '' }, []).find((field) => field.id === 3)?.relevant
+    ).toBe(false)
+  })
+
   test('for case with unmatched', () => {
     const markedFields = testHelper({ 0: 0 }, [0, 2])
     const expected = config.fields.map((field) => ({
