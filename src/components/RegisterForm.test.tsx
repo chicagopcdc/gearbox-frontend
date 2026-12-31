@@ -161,3 +161,53 @@ test('shows an inline error and allows retry when registration fails', async () 
   expect(onRegister).toHaveBeenCalledTimes(2)
   await waitFor(() => expect(queryByRole('alert')).not.toBeInTheDocument())
 })
+
+describe('access code message', () => {
+  const originalConfig = window.RUNTIME_CONFIG
+
+  afterEach(() => {
+    window.RUNTIME_CONFIG = originalConfig
+  })
+
+  function renderWithAccessCode(pattern: string) {
+    window.RUNTIME_CONFIG = { ...originalConfig, ACCESS_CODE: pattern }
+    return render(
+      <RegisterForm
+        docsToBeReviewed={DOCS_TO_BE_REVIEWED}
+        onRegister={() => /* noop */ Promise.resolve()}
+      />
+    )
+  }
+
+  test.each([
+    ['ALPHA|BRAVO', 'BRAVO'],
+    ['GB-[0-9]{4}', 'GB-2026'],
+    ['ALPHA', 'ALPHA'],
+  ])('is hidden when pattern %s matches %s', async (pattern, code) => {
+    const user = userEvent.setup()
+    const { getByLabelText, queryByText } = renderWithAccessCode(pattern)
+
+    await user.type(getByLabelText('Access code'), code)
+    expect(getByLabelText('Access code')).toBeValid()
+    expect(queryByText('Invalid access code!')).not.toBeInTheDocument()
+  })
+
+  test('is shown until the whole code matches and hidden when cleared', async () => {
+    const user = userEvent.setup()
+    const { getByLabelText, queryByText } = renderWithAccessCode('GB-[0-9]{4}')
+    const input = getByLabelText('Access code')
+    expect(queryByText('Invalid access code!')).not.toBeInTheDocument()
+
+    await user.type(input, 'GB-202')
+    expect(queryByText('Invalid access code!')).toBeInTheDocument()
+
+    await user.type(input, '6')
+    expect(queryByText('Invalid access code!')).not.toBeInTheDocument()
+
+    await user.type(input, '7')
+    expect(queryByText('Invalid access code!')).toBeInTheDocument()
+
+    await user.clear(input)
+    expect(queryByText('Invalid access code!')).not.toBeInTheDocument()
+  })
+})
