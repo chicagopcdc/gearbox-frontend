@@ -118,8 +118,11 @@ function RegisterForm({ docsToBeReviewed, onRegister }: RegisterFormProps) {
       pattern: accessCodePattern,
     }
   const [accessCode, setAccessCode] = useState('')
+  const [isAccessCodeInvalid, setIsAccessCodeInvalid] = useState(false)
   function handleAccessCodeChange(e: React.ChangeEvent<HTMLInputElement>) {
     setAccessCode(e.target.value)
+    // the access code setting is a regular expression, not a literal value
+    setIsAccessCodeInvalid(e.target.validity.patternMismatch)
   }
 
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -182,12 +185,11 @@ function RegisterForm({ docsToBeReviewed, onRegister }: RegisterFormProps) {
             value={accessCode}
             onChange={handleAccessCodeChange}
           />
-          {accessCode !== '' &&
-            accessCode !== accessCodeFieldConfig.pattern && (
-              <div className="text-red-400 text-sm italic">
-                Invalid access code!
-              </div>
-            )}
+          {isAccessCodeInvalid && (
+            <div className="text-red-400 text-sm italic">
+              Invalid access code!
+            </div>
+          )}
         </div>
       )}
       <div className="flex flex-wrap justify-center mt-8">
